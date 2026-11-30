@@ -1,3 +1,4 @@
+import { Checkout } from "../orders/Checkout";
 import { useEffect, useState } from "react";
 import type { SessionCartItem } from "./cartApi";
 import type { useSessionCart } from "./useSessionCart";
@@ -138,7 +139,12 @@ export function CartPage({
                 <span>Tạm tính</span>
                 <strong>{formatPrice(state.cart.subtotal)}</strong>
               </div>
-              <p className="notice">Chức năng đặt hàng chưa được triển khai.</p>
+              {state.ready && !state.busy && (
+                <Checkout
+                  key={state.cart.revision}
+                  revision={state.cart.revision}
+                />
+              )}
             </>
           )}
         </>

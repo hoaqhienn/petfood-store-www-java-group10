@@ -1,13 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { CartBusyContext } from "../cart/useSessionCart";
-import { demoProducts } from "../../data/demoProducts";
 import { ProductImage } from "../../components/ProductImage";
-import {
-  formatPrice,
-  isDemo,
-  shopLink,
-  type Product,
-} from "../../shared/types";
+import { formatPrice, shopLink, type Product } from "../../shared/types";
 import { Icon } from "../../shared/Icon";
 import { getProduct } from "./catalogApi";
 import "./Catalog.css";
@@ -25,12 +19,6 @@ export function ProductDetail({
   useEffect(() => {
     setError("");
     setProduct(null);
-    if (isDemo) {
-      const found = demoProducts.find((item) => item.id === id);
-      if (found) setProduct(found);
-      else setError("Không tìm thấy sản phẩm mẫu này.");
-      return;
-    }
     const controller = new AbortController();
     let active = true;
     const timeout = window.setTimeout(() => controller.abort(), 8000);
@@ -68,7 +56,6 @@ export function ProductDetail({
         <div className="detail-layout">
           <div className="detail-image">
             <ProductImage product={product} />
-            {isDemo && <small>Bao bì minh họa cho giao diện mẫu</small>}
           </div>
           <div className="detail-info">
             <span className="eyebrow">{product.brand}</span>
@@ -104,7 +91,7 @@ export function ProductDetail({
               onClick={() => onAdd(product)}
             >
               <Icon name="bag" size={18} />
-              {isDemo ? "Thêm vào giỏ mẫu" : "Thêm vào giỏ hàng"}
+              Thêm vào giỏ hàng
             </button>
           </div>
         </div>

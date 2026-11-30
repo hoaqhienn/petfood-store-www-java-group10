@@ -1,8 +1,10 @@
 import type { Product } from "../../shared/types";
-import { isDemo, shopLink } from "../../shared/types";
+import { shopLink } from "../../shared/types";
 import { useProducts } from "./useProducts";
 import { ProductCard } from "../../components/ProductCard";
 import { Icon } from "../../shared/Icon";
+import { useEffect, useState } from "react";
+import { getCategories } from "./catalogApi";
 import "./Catalog.css";
 
 export function ProductListing({
@@ -14,6 +16,23 @@ export function ProductListing({
 }) {
   const params = new URLSearchParams(window.location.search);
   const species = params.get("species") || "";
+  const categoryId = params.get("categoryId") || "";
+  const categoryFilter: Record<string, string> = categoryId
+    ? { categoryId }
+    : {};
+  const [categoryName, setCategoryName] = useState("");
+  useEffect(() => {
+    if (!categoryId) return;
+    const controller = new AbortController();
+    getCategories(controller.signal)
+      .then((categories) =>
+        setCategoryName(
+          categories.find((category) => category.id === categoryId)?.name ?? "",
+        ),
+      )
+      .catch(() => {});
+    return () => controller.abort();
+  }, [categoryId]);
   const q = params.get("q") || "";
   const sort = params.get("sort") || "name,asc";
   const rawPage = Number(params.get("page") || 0);
@@ -21,6 +40,7 @@ export function ProductListing({
   const query = new URLSearchParams({
     q,
     species,
+    ...categoryFilter,
     sort,
     page: String(page),
     size: "12",
@@ -30,11 +50,12 @@ export function ProductListing({
     ? "Món ngon được chọn mỗi ngày"
     : q
       ? `Kết quả cho “${q}”`
-      : species === "DOG"
-        ? "Thức ăn cho chó"
-        : species === "CAT"
-          ? "Thức ăn cho mèo"
-          : "Tất cả sản phẩm";
+      : categoryName ||
+        (species === "DOG"
+          ? "Thức ăn cho chó"
+          : species === "CAT"
+            ? "Thức ăn cho mèo"
+            : "Tất cả sản phẩm");
   return (
     <section className="product-section" id="products">
       <div className="section-title">
@@ -43,6 +64,7 @@ export function ProductListing({
             {home ? "THỰC ĐƠN CHO BẠN NHỎ" : "TÌM MÓN HỢP KHẨU VỊ"}
           </span>
           {home ? <h2>{title}</h2> : <h1>{title}</h1>}
+          {q && categoryName && <p>{categoryName}</p>}
         </div>
         {home && (
           <a href={shopLink("/products")}>
@@ -74,7 +96,12 @@ export function ProductListing({
             value={sort}
             onChange={(event) =>
               window.location.assign(
-                shopLink("/products", { species, q, sort: event.target.value }),
+                shopLink("/products", {
+                  species,
+                  q,
+                  ...categoryFilter,
+                  sort: event.target.value,
+                }),
               )
             }
           >
@@ -89,9 +116,6 @@ export function ProductListing({
           <Icon name="bag" size={36} />
           <h3>Danh mục chưa sẵn sàng</h3>
           <p>{error}</p>
-          <a className="button" href="/products?source=demo">
-            Xem giao diện với dữ liệu mẫu
-          </a>
           <button
             className="text-button"
             onClick={() => window.location.reload()}
@@ -127,8 +151,7 @@ export function ProductListing({
           </div>
           {!home && (
             <p className="result-count">
-              Đang hiển thị {data.items.length} / {data.totalElements} sản phẩm{" "}
-              {isDemo ? "mẫu" : ""}
+              Đang hiển thị {data.items.length} / {data.totalElements} sản phẩm
             </p>
           )}
           <nav className="pagination" aria-label="Phân trang">
@@ -136,6 +159,7 @@ export function ProductListing({
               <a
                 className="button"
                 href={shopLink("/products", {
+                  ...categoryFilter,
                   species,
                   q,
                   sort,
@@ -149,6 +173,7 @@ export function ProductListing({
               <a
                 className="button"
                 href={shopLink("/products", {
+                  ...categoryFilter,
                   species,
                   q,
                   sort,

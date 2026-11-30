@@ -15,5 +15,12 @@ async function request<T>(path: string, signal: AbortSignal): Promise<T> {
 }
 export const getProducts = (query: string, signal: AbortSignal) =>
   request<ProductPage>("/products?" + query, signal);
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+}
+export const getCategories = (signal: AbortSignal) =>
+  request<Category[]>("/categories", signal);
 export const getProduct = (id: string, signal: AbortSignal) =>
   request<Product>("/products/" + encodeURIComponent(id), signal);

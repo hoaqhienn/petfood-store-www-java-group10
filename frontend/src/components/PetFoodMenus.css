@@ -1,0 +1,41 @@
+.pet-food-menu {
+  position: relative;
+  flex: none;
+}
+
+.pet-food-menu > summary {
+  cursor: pointer;
+  list-style: none;
+  padding-block: 15px;
+  white-space: nowrap;
+}
+
+.pet-food-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pet-food-submenu {
+  position: absolute;
+  z-index: 15;
+  inset: 100% auto auto 0;
+  min-width: max-content;
+  padding: 6px;
+  border: 1px solid #dbe7f9;
+  border-radius: 10px;
+  background: white;
+  color: #173966;
+  box-shadow: 0 8px 24px #18376a26;
+}
+
+.nav-inner .pet-food-submenu a,
+.pet-food-submenu > span {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+.nav-inner .pet-food-submenu a:hover,
+.nav-inner .pet-food-submenu a:focus-visible {
+  color: #164caa;
+  background: #edf4ff;
+}
