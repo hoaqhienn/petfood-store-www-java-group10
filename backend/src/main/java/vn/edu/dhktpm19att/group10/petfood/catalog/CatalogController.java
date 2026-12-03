@@ -19,6 +19,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RequestMapping("/api/v1")
 class CatalogController {
     private static final java.util.Set<String> SORTS = java.util.Set.of("name,asc", "name,desc", "price,asc", "price,desc");
+    private static final java.util.Set<String> SPECIES = java.util.Set.of("DOG", "CAT", "BOTH");
+    private static final java.util.Set<String> LIFE_STAGES = java.util.Set.of("JUNIOR", "ADULT", "SENIOR", "ALL");
 
     private final CatalogQueries catalog;
 
@@ -43,7 +45,9 @@ class CatalogController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "name,asc") String sort) {
         if (page < 0 || size < 1 || size > 100 || q.length() > 200
-                || species.length() > 32 || lifeStage.length() > 32
+                // An unknown value would silently return an empty page; report it like other filters.
+                || (!species.isEmpty() && !SPECIES.contains(species))
+                || (!lifeStage.isEmpty() && !LIFE_STAGES.contains(lifeStage))
                 || (categoryId != null && categoryId < 1)
                 || invalidPrice(minPrice) || invalidPrice(maxPrice)
                 || (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0)

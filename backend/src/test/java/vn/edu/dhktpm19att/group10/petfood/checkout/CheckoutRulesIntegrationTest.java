@@ -76,6 +76,11 @@ class CheckoutRulesIntegrationTest {
                 .andExpect(status().isUnprocessableEntity());
         order(buyer, "bad key with spaces", body(buyer, "Rules buyer", "0900000000", "Local QA"))
                 .andExpect(status().isBadRequest());
+        // A missing header is the same client error, not an access-denied 403.
+        mvc.perform(post("/api/v1/orders").cookie(buyer.session()).header(buyer.header(), buyer.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(buyer, "Rules buyer", "0900000000", "Local QA")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
 
         // The client cannot set the price; a price change after the quote asks the customer to review again.
         jdbc.update("UPDATE product SET price = 30000 WHERE id = ?", product);

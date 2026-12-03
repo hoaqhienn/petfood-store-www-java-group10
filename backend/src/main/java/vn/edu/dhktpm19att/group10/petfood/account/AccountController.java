@@ -80,14 +80,35 @@ class AccountController {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 
+    private static final Map<String, String> MESSAGES = Map.of(
+            "EMAIL_EXISTS", "Email này đã được đăng ký.",
+            "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.",
+            "ACCOUNT_LOCKED", "Tài khoản đã bị khóa.",
+            "INVALID_INPUT", "Thông tin tài khoản không hợp lệ.",
+            "DEPENDENCY_UNAVAILABLE", "Dịch vụ tài khoản tạm thời chưa khả dụng.");
+    private static final Map<String, String> FIELD_MESSAGES = Map.of(
+            "displayName", "Tên hiển thị phải có từ 1 đến 120 ký tự.",
+            "email", "Email không hợp lệ.",
+            "emailValid", "Email không hợp lệ.",
+            "password", "Mật khẩu phải có từ 8 đến 64 ký tự.");
+
     private static ResponseEntity<?> error(int status, String code) {
-        return ResponseEntity.status(status).body(Map.of("code", code, "message", code,
-                "fieldErrors", List.of(), "traceId", UUID.randomUUID().toString()));
+        return error(status, code, List.of());
+    }
+
+    private static ResponseEntity<?> error(int status, String code, List<Map<String, String>> fields) {
+        return ResponseEntity.status(status).body(Map.of("code", code, "message", MESSAGES.getOrDefault(code, code),
+                "fieldErrors", fields, "traceId", UUID.randomUUID().toString()));
     }
 
     @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
-    ResponseEntity<?> invalidInput() {
-        return error(422, "INVALID_INPUT");
+    ResponseEntity<?> invalidInput(org.springframework.web.bind.MethodArgumentNotValidException error) {
+        // One entry per field, in a fixed message so a password value is never echoed back.
+        var fields = error.getFieldErrors().stream().map(f -> f.getField().equals("emailValid") ? "email" : f.getField())
+                .distinct().sorted()
+                .map(f -> Map.of("field", f, "message", FIELD_MESSAGES.getOrDefault(f, "Giá trị không hợp lệ.")))
+                .toList();
+        return error(422, "INVALID_INPUT", fields);
     }
 
     @ExceptionHandler(org.springframework.dao.DataAccessException.class)

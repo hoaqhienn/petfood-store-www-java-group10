@@ -36,9 +36,10 @@ class OrderController {
     }
 
     @PostMapping
-    ResponseEntity<?> place(@RequestHeader("Idempotency-Key") String key, @Valid @RequestBody OrderRequest body,
+    ResponseEntity<?> place(@RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody OrderRequest body,
             Authentication authentication, HttpSession session, HttpServletRequest request) throws JsonProcessingException {
-        if (!key.matches("[A-Za-z0-9._:-]{1,128}")) {
+        if (key == null || !key.matches("[A-Za-z0-9._:-]{1,128}")) {
             return CheckoutPreviewController.error(400, "INVALID_REQUEST", "Idempotency-Key không hợp lệ.");
         }
         var result = orders.place(Long.parseLong(authentication.getName()), key, fingerprint(body), body, session);

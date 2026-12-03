@@ -1,5 +1,6 @@
 package vn.edu.dhktpm19att.group10.petfood.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,17 +18,19 @@ public class SecurityConfig {
             HttpSessionCsrfTokenRepository csrf) throws Exception {
         http.securityContext(config -> config.securityContextRepository(contexts))
                 .csrf(config -> config.csrfTokenRepository(csrf))
+                // Every route is implemented now, so a request without a login gets 401 as the API
+                // contract says; 403 stays for a wrong role, a locked account or a missing CSRF token.
                 .exceptionHandling(config -> config.authenticationEntryPoint((request, response, error) -> {
-                    String me = request.getContextPath() + "/api/v1/me";
-                    boolean profile = me.equals(request.getRequestURI()) || request.getRequestURI().startsWith(me + "/");
-                    boolean checkout = (request.getContextPath() + "/api/v1/checkout/preview").equals(request.getRequestURI())
-                            || (request.getContextPath() + "/api/v1/orders").equals(request.getRequestURI());
-                    boolean orderDetail = request.getRequestURI().startsWith(request.getContextPath() + "/api/v1/orders/");
-                    response.setStatus(profile || checkout || orderDetail ? 401 : 403);
+                    response.setStatus(401);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"code\":\"AUTH_REQUIRED\",\"message\":\"Bạn cần đăng nhập để tiếp tục.\","
+                            + "\"fieldErrors\":[],\"traceId\":\"" + java.util.UUID.randomUUID() + "\"}");
                 }))
                 .logout(config -> config.logoutUrl("/api/v1/auth/logout")
                         .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)));
         http.authorizeHttpRequests(auth -> auth
+                // Errors forwarded to /error keep their real status (e.g. 400) instead of becoming 403.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/info", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/products", "/api/v1/products/{id}").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/cart", "/api/v1/auth/csrf").permitAll()

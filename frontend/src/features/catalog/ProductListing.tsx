@@ -16,8 +16,12 @@ export function ProductListing({
   onAdd: (product: Product) => void;
 }) {
   const params = new URLSearchParams(window.location.search);
-  const species = params.get("species") || "";
-  const categoryId = params.get("categoryId") || "";
+  // A hand-edited URL must not reach the API as a 400 and look like "backend down":
+  // unknown values fall back to "no filter", matching what the API accepts.
+  const rawSpecies = params.get("species") || "";
+  const species = ["DOG", "CAT", "BOTH"].includes(rawSpecies) ? rawSpecies : "";
+  const rawCategory = params.get("categoryId") || "";
+  const categoryId = /^[1-9][0-9]{0,17}$/.test(rawCategory) ? rawCategory : "";
   const categoryFilter: Record<string, string> = categoryId
     ? { categoryId }
     : {};
@@ -34,8 +38,9 @@ export function ProductListing({
       .catch(() => {});
     return () => controller.abort();
   }, [categoryId]);
-  const q = params.get("q") || "";
-  const sort = params.get("sort") || "name,asc";
+  const q = (params.get("q") || "").slice(0, 200);
+  const rawSort = params.get("sort") || "";
+  const sort = ["name,asc", "name,desc", "price,asc", "price,desc"].includes(rawSort) ? rawSort : "name,asc";
   const rawPage = Number(params.get("page") || 0);
   const page = Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0;
   const query = new URLSearchParams({
