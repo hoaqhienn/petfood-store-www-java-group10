@@ -82,12 +82,12 @@ class AssistantService {
         if (ai.enabled()) {
             try {
                 float[] vector = ai.embed(query, AiClient.Purpose.QUERY);
-                return new SearchResult("semantic", retrieval.semantic(vector, ai.embeddingModel(), filters, limit));
+                return SearchResult.of("semantic", retrieval.semantic(vector, ai.embeddingModel(), filters, limit));
             } catch (AiClient.Unavailable unavailable) {
                 // Fall through to keyword search.
             }
         }
-        return new SearchResult("fallback", retrieval.keyword(query, filters, limit));
+        return SearchResult.of("fallback", retrieval.keyword(query, filters, limit));
     }
 
     /** Answers with at most three products, all taken from the database candidates and re-checked. */
@@ -235,7 +235,14 @@ class AssistantService {
         return new ApiException(429, "QUOTA_EXCEEDED", "Bạn hỏi hơi nhanh. Hãy thử lại sau một phút.");
     }
 
-    record SearchResult(String mode, List<ProductRetrieval.Candidate> items) {}
+    record SearchResult(String mode, List<SearchItem> items) {
+        static SearchResult of(String mode, List<ProductRetrieval.Candidate> candidates) {
+            return new SearchResult(mode, candidates.stream().map(c -> new SearchItem(c.id(), c.sku(), c.name(),
+                    c.description(), c.species(), c.lifeStage(), c.brand(), c.price(), c.availableStock())).toList());
+        }
+    }
+    record SearchItem(String id, String sku, String name, String description, String species, String lifeStage,
+            String brand, String price, int availableStock) {}
     record Reply(String answer, boolean needsClarification, List<Suggestion> products, boolean fallback) {}
     record Suggestion(String id, String name, String price, int availableStock, String link, String reason) {}
 

@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.dhktpm19att.group10.petfood.account.AccountAccess;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiException;
-import vn.edu.dhktpm19att.group10.petfood.tracking.AnalyticsRepository.Viewed;
 
 /**
  * Dashboard numbers with their definitions (BR26). Behaviour figures only cover visitors who consented to
@@ -47,7 +46,8 @@ class AnalyticsService {
     record CtrSummary(long impressions, long clicked, String ctr, List<Ctr> byGroup) {}
     record Report(Window window, boolean demoIncluded, long demoEventsInWindow, long consentingVisitors,
             Map<String, Long> consentCounts, Map<String, Long> funnel, CtrSummary ctr, String completedRevenue,
-            List<Viewed> topViewedProducts, Map<String, String> definitions) {}
+            List<TopProduct> topViewedProducts, Map<String, String> definitions) {}
+    record TopProduct(String productId, String name, long views) {}
 
     /** Defaults to the last 30 days; at most 366 days. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -74,7 +74,8 @@ class AnalyticsService {
         return new Report(new Window(from, to, STORE_ZONE.getId()), includeDemo, analytics.demoEvents(start, end),
                 analytics.visitors(start, end, includeDemo), analytics.consentCounts(), steps,
                 new CtrSummary(shown, clicked, rate(clicked, shown), ctr),
-                analytics.completedRevenue(start, end).toPlainString(), analytics.topViewed(start, end, includeDemo),
+                analytics.completedRevenue(start, end).toPlainString(), analytics.topViewed(start, end, includeDemo).stream()
+                        .map(v -> new TopProduct(v.productId(), v.name(), v.views())).toList(),
                 DEFINITIONS);
     }
 

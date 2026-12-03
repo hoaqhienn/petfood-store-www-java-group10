@@ -8,8 +8,6 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class CatalogRepository {
@@ -53,8 +51,8 @@ public class CatalogRepository {
                 .collect(java.util.stream.Collectors.toMap(Product::id, product -> product));
     }
 
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public ProductPage products(String q, Long categoryId, String species, String lifeStage,
+    /** One page of visible products and the total count; the caller runs both in one transaction. */
+    Found products(String q, Long categoryId, String species, String lifeStage,
             BigDecimal minPrice, BigDecimal maxPrice, int page, int size, String sort) {
         String order = switch (sort) {
             case "name,asc" -> "p.name ASC";
@@ -78,7 +76,7 @@ public class CatalogRepository {
         params.addValue("size", size).addValue("offset", (long) page * size);
         var products = jdbc.query(FIELDS + where + " ORDER BY " + order + ", p.id LIMIT :size OFFSET :offset",
                 params, PRODUCT);
-        return new ProductPage(products, page, size, total, total / size + (total % size == 0 ? 0 : 1));
+        return new Found(products, total);
     }
 
     private static void filter(StringBuilder where, MapSqlParameterSource params,
@@ -93,5 +91,5 @@ public class CatalogRepository {
     public record Product(String id, String sku, String name, String description, String species, String lifeStage,
             String brand, int weightGrams, String price, int availableStock, String imageUrl,
             String categoryId, String categoryName) {}
-    record ProductPage(List<Product> items, int page, int size, long totalElements, long totalPages) {}
+    record Found(List<Product> items, long total) {}
 }

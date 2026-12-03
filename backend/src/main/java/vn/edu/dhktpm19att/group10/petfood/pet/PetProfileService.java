@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.dhktpm19att.group10.petfood.account.AccountAccess;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiException;
+import vn.edu.dhktpm19att.group10.petfood.pet.PetDtos.PetResponse;
 import vn.edu.dhktpm19att.group10.petfood.pet.PetRepository.Pet;
 
 /**
@@ -38,17 +39,17 @@ class PetProfileService {
     // Reads check the account is still ACTIVE; writes also lock the account row (read-only transactions cannot).
 
     @Transactional(readOnly = true)
-    public List<Pet> list(Authentication auth) {
-        return pets.findByOwner(access.requireActiveBuyer(auth, LOCKED));
+    public List<PetResponse> list(Authentication auth) {
+        return pets.findByOwner(access.requireActiveBuyer(auth, LOCKED)).stream().map(PetResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public Pet detail(Authentication auth, String id) {
+    public PetResponse detail(Authentication auth, String id) {
         return find(access.requireActiveBuyer(auth, LOCKED), petId(id));
     }
 
     @Transactional
-    public Pet create(Authentication auth, JsonNode body) {
+    public PetResponse create(Authentication auth, JsonNode body) {
         long owner = access.lockActiveBuyer(auth, LOCKED);
         whitelist(body);
         if (body.has("version")) throw invalid("Không gửi version khi tạo mới.");
@@ -61,7 +62,7 @@ class PetProfileService {
     }
 
     @Transactional
-    public Pet update(Authentication auth, String id, JsonNode body) {
+    public PetResponse update(Authentication auth, String id, JsonNode body) {
         long owner = access.lockActiveBuyer(auth, LOCKED);
         long petId = petId(id);
         whitelist(body);
@@ -155,8 +156,8 @@ class PetProfileService {
         }
     }
 
-    private Pet find(long owner, long id) {
-        return pets.find(owner, id).orElseThrow(PetProfileService::missing);
+    private PetResponse find(long owner, long id) {
+        return pets.find(owner, id).map(PetResponse::from).orElseThrow(PetProfileService::missing);
     }
 
     private static long petId(String id) {

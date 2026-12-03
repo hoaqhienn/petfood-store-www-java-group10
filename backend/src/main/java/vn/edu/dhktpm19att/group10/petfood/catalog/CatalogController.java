@@ -7,7 +7,10 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.CategoryResponse;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.ProductResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
+import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Public catalog for guests and customers. */
 @RestController
@@ -20,12 +23,12 @@ class CatalogController {
     }
 
     @GetMapping("/categories")
-    List<CatalogRepository.Category> categories() {
+    List<CategoryResponse> categories() {
         return catalog.categories();
     }
 
     @GetMapping("/products")
-    CatalogRepository.ProductPage products(
+    PageResponse<ProductResponse> products(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(defaultValue = "") String species,
@@ -40,7 +43,7 @@ class CatalogController {
     }
 
     @GetMapping("/products/{id}")
-    CatalogRepository.Product product(@PathVariable String id) {
+    ProductResponse product(@PathVariable String id) {
         return catalog.product(id);
     }
 

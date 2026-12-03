@@ -10,7 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
-import vn.edu.dhktpm19att.group10.petfood.pet.PetRepository.Pet;
+import vn.edu.dhktpm19att.group10.petfood.pet.PetDtos.PetResponse;
 
 /** Pet profiles of the signed-in customer (F11). Rules live in {@link PetProfileService}. */
 @RestController
@@ -23,22 +23,22 @@ class PetProfileController {
     }
 
     @GetMapping
-    List<Pet> list(Authentication auth) {
+    List<PetResponse> list(Authentication auth) {
         return pets.list(auth);
     }
 
     @GetMapping("/{id}")
-    Pet detail(Authentication auth, @PathVariable String id) {
+    PetResponse detail(Authentication auth, @PathVariable String id) {
         return pets.detail(auth, id);
     }
 
     @PostMapping
-    ResponseEntity<Pet> create(Authentication auth, @RequestBody JsonNode body) {
+    ResponseEntity<PetResponse> create(Authentication auth, @RequestBody JsonNode body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(pets.create(auth, body));
     }
 
     @PatchMapping("/{id}")
-    Pet update(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
+    PetResponse update(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
         return pets.update(auth, id, body);
     }
 

@@ -5,7 +5,12 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.CategoryResponse;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.ProductResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiException;
+import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** The public catalog: only ACTIVE products in ACTIVE categories are visible (BR03). */
 @Service
@@ -23,12 +28,13 @@ class CatalogService {
     record ProductFilter(String q, Long categoryId, String species, String lifeStage, BigDecimal minPrice,
             BigDecimal maxPrice, int page, int size, String sort) {}
 
-    List<CatalogRepository.Category> categories() {
-        return catalog.categories();
+    public List<CategoryResponse> categories() {
+        return catalog.categories().stream().map(CategoryResponse::from).toList();
     }
 
     /** An unknown filter value is rejected instead of silently returning an empty page. */
-    CatalogRepository.ProductPage products(ProductFilter f) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PageResponse<ProductResponse> products(ProductFilter f) {
         if (f.page() < 0 || f.size() < 1 || f.size() > 100 || f.q().length() > 200
                 || (!f.species().isEmpty() && !SPECIES.contains(f.species()))
                 || (!f.lifeStage().isEmpty() && !LIFE_STAGES.contains(f.lifeStage()))
@@ -38,16 +44,17 @@ class CatalogService {
                 || !SORTS.contains(f.sort())) {
             throw invalidQuery();
         }
-        return catalog.products(f.q().strip(), f.categoryId(), f.species(), f.lifeStage(), f.minPrice(),
+        var found = catalog.products(f.q().strip(), f.categoryId(), f.species(), f.lifeStage(), f.minPrice(),
                 f.maxPrice(), f.page(), f.size(), f.sort());
+        return PageResponse.of(found.items(), ProductResponse::from, f.page(), f.size(), found.total());
     }
 
     /** An id that is not a positive bigint cannot exist, so it is reported like a missing product. */
-    CatalogRepository.Product product(String id) {
+    public ProductResponse product(String id) {
         if (id.matches("[1-9][0-9]{0,18}")) {
             try {
                 var product = catalog.product(Long.parseLong(id));
-                if (product.isPresent()) return product.get();
+                if (product.isPresent()) return ProductResponse.from(product.get());
             } catch (NumberFormatException outOfRange) {
                 // Outside the database's bigint range.
             }

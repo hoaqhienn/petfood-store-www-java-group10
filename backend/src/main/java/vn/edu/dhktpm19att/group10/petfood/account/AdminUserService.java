@@ -1,7 +1,6 @@
 package vn.edu.dhktpm19att.group10.petfood.account;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -9,8 +8,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import vn.edu.dhktpm19att.group10.petfood.account.AccountRepository.User;
+import vn.edu.dhktpm19att.group10.petfood.account.AccountDtos.UserResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiException;
+import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Admin user management (F08, BR08–BR09). Email and role stay read-only in v1. */
 @Service
@@ -29,10 +29,8 @@ class AdminUserService {
         this.notifications = notifications;
     }
 
-    record Page(List<User> items, int page, int size, long totalElements, long totalPages) {}
-
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Page list(Authentication auth, String q, String status, String role, int page, int size) {
+    public PageResponse<UserResponse> list(Authentication auth, String q, String status, String role, int page, int size) {
         access.requireActiveAdmin(auth);
         // An empty filter from a form (status=) means "no filter", not an invalid value.
         if (status != null && status.isBlank()) status = null;
@@ -43,17 +41,17 @@ class AdminUserService {
         }
         long total = accounts.count(q, status, role);
         var items = accounts.search(q, status, role, size, (long) page * size);
-        return new Page(items, page, size, total, total / size + (total % size == 0 ? 0 : 1));
+        return PageResponse.of(items, UserResponse::from, page, size, total);
     }
 
     @Transactional(readOnly = true)
-    public User detail(Authentication auth, String id) {
+    public UserResponse detail(Authentication auth, String id) {
         access.requireActiveAdmin(auth);
         return find(userId(id));
     }
 
     @Transactional
-    public User update(Authentication auth, String id, JsonNode body) {
+    public UserResponse update(Authentication auth, String id, JsonNode body) {
         long admin = access.requireActiveAdmin(auth);
         long target = userId(id);
         if (body == null || !body.isObject()) throw invalid("Nội dung cập nhật phải là object JSON.");
@@ -128,8 +126,8 @@ class AdminUserService {
         }
     }
 
-    private User find(long id) {
-        return accounts.findUser(id).orElseThrow(AdminUserService::missing);
+    private UserResponse find(long id) {
+        return accounts.findUser(id).map(UserResponse::from).orElseThrow(AdminUserService::missing);
     }
 
     private static long userId(String id) {
