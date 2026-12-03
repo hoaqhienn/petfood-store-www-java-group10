@@ -1,8 +1,6 @@
 package vn.edu.dhktpm19att.group10.petfood.account;
 
-import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -11,17 +9,18 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+/** Sends queued emails one at a time, with up to three attempts and an exponential back-off (BR19). */
 @Component
 @EnableScheduling
 class RegistrationMailWorker {
-    private final JdbcTemplate jdbc;
+    private final NotificationRepository outbox;
     private final TransactionTemplate transactions;
     private final JavaMailSender mail;
     private final String from;
 
-    RegistrationMailWorker(JdbcTemplate jdbc, TransactionTemplate transactions, JavaMailSender mail,
+    RegistrationMailWorker(NotificationRepository outbox, TransactionTemplate transactions, JavaMailSender mail,
             @Value("${app.mail.from}") String from) {
-        this.jdbc = jdbc;
+        this.outbox = outbox;
         this.transactions = transactions;
         this.mail = mail;
         this.from = from;
@@ -29,21 +28,12 @@ class RegistrationMailWorker {
 
     @Scheduled(fixedDelay = 5000)
     void sendDueMail() {
-        transactions.executeWithoutResult(transaction -> {
-            var events = jdbc.query("""
-                    SELECT o.id, o.attempts, a.email_normalized, o.payload->>'orderCode'
-                    FROM notification_outbox o LEFT JOIN user_account a ON a.id = o.aggregate_id
-                    WHERE o.type IN ('REGISTRATION', 'ORDER_PLACED')
-                        AND o.status = 'PENDING' AND o.next_attempt_at <= now()
-                    ORDER BY o.next_attempt_at, o.id LIMIT 1 FOR UPDATE OF o SKIP LOCKED
-                    """, (rs, row) -> new Event(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4)));
-            if (!events.isEmpty()) deliver(events.get(0));
-        });
+        transactions.executeWithoutResult(transaction -> outbox.lockNextDue().ifPresent(this::deliver));
     }
 
-    private void deliver(Event event) {
+    private void deliver(NotificationRepository.Due event) {
         if (event.email() == null) {
-            jdbc.update("UPDATE notification_outbox SET status = 'CANCELLED' WHERE id = ?", event.id());
+            outbox.markCancelled(event.id());
             return;
         }
         var message = new SimpleMailMessage();
@@ -59,15 +49,10 @@ class RegistrationMailWorker {
             mail.send(message);
         } catch (MailException exception) {
             int attempts = event.attempts() + 1;
-            jdbc.update("""
-                    UPDATE notification_outbox SET attempts = ?, status = ?,
-                    next_attempt_at = now() + (? * interval '1 second') WHERE id = ?
-                    """, attempts, attempts >= 3 ? "FAILED" : "PENDING", 30 * (1 << (attempts - 1)), event.id());
+            outbox.markAttemptFailed(event.id(), attempts, attempts >= 3 ? "FAILED" : "PENDING",
+                    30 * (1 << (attempts - 1)));
             return;
         }
-        jdbc.update("UPDATE notification_outbox SET status = 'SENT', sent_at = now(), attempts = attempts + 1 WHERE id = ?",
-                event.id());
+        outbox.markSent(event.id());
     }
-
-    private record Event(UUID id, int attempts, String email, String orderCode) {}
 }

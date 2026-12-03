@@ -9,10 +9,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
-@Component
-public class SessionCartStore {
+/** The Session cart in Redis. Writes are compare-and-set on the whole cart, so two tabs cannot both win. */
+@Repository
+public class CartRepository {
     private static final DefaultRedisScript<String> READ = new DefaultRedisScript<>("""
             local value = redis.call('GET', KEYS[1])
             if value then
@@ -31,7 +32,7 @@ public class SessionCartStore {
     private final StringRedisTemplate redis;
     private final ObjectMapper json;
 
-    SessionCartStore(StringRedisTemplate redis, ObjectMapper json) {
+    CartRepository(StringRedisTemplate redis, ObjectMapper json) {
         this.redis = redis;
         this.json = json;
     }

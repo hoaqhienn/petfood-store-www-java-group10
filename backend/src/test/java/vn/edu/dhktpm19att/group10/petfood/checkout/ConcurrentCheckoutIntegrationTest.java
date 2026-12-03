@@ -28,7 +28,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
-import vn.edu.dhktpm19att.group10.petfood.cart.SessionCartStore;
+import vn.edu.dhktpm19att.group10.petfood.cart.CartRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -57,7 +57,7 @@ class ConcurrentCheckoutIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired PasswordEncoder passwords;
     @MockitoSpyBean RedisConnectionFactory redis;
-    @MockitoSpyBean SessionCartStore carts;
+    @MockitoSpyBean CartRepository carts;
 
     long category;
 
