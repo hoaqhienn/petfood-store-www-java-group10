@@ -48,7 +48,7 @@ export function OrdersPage() {
       ) : data && data.items.length === 0 ? (
         <div className="panel">
           <Empty title="Bạn chưa có đơn hàng nào">
-            <a className="button" href="/products?source=api">
+            <a className="button" href="/products">
               Bắt đầu mua sắm
             </a>
           </Empty>

@@ -185,7 +185,7 @@
     order: 3;
   }
   .nav-inner {
-    overflow-x: auto;
+    flex-wrap: wrap;
     white-space: nowrap;
     gap: 24px;
   }

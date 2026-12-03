@@ -113,7 +113,7 @@ export function App() {
                 ? "Bản xem thử · Sản phẩm, giá và giỏ hàng là dữ liệu mẫu."
                 : "Danh mục đang lấy dữ liệu từ API Spring Boot."}
             </span>
-            <a href={isDemo ? "/products?source=api" : "/?source=demo"}>
+            <a href={isDemo ? "/products" : "/?source=demo"}>
               {isDemo ? "Xem dữ liệu API" : "Về bản xem thử"} <Icon name="arrow" size={12} />
             </a>
           </div>

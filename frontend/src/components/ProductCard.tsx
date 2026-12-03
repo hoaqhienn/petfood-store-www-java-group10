@@ -1,7 +1,7 @@
 import type { Product } from "../shared/types";
 import { useContext } from "react";
 import { CartBusyContext } from "../features/cart/useSessionCart";
-import { formatPrice, isDemo, shopLink } from "../shared/types";
+import { formatPrice, shopLink } from "../shared/types";
 import { Icon } from "../shared/Icon";
 import { ProductImage } from "./ProductImage";
 import "./ProductCard.css";
@@ -40,11 +40,13 @@ export function ProductCard({
             className="add-button"
             disabled={cartBusy || product.availableStock < 1}
             onClick={() => onAdd(product)}
-            aria-label={`Thêm ${product.name} vào ${isDemo ? "giỏ mẫu" : "giỏ hàng"}`}
-            title={isDemo ? "Thêm vào giỏ mẫu" : "Thêm vào giỏ hàng"}
+            aria-label={`Thêm ${product.name} vào giỏ hàng`}
+            title="Thêm vào giỏ hàng"
           >
             <Icon name="plus" size={18} />
-            <span>{product.availableStock < 1 ? 'Hết hàng' : 'Thêm vào giỏ'}</span>
+            <span>
+              {product.availableStock < 1 ? "Hết hàng" : "Thêm vào giỏ"}
+            </span>
           </button>
         </div>
       </div>

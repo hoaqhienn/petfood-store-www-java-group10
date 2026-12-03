@@ -144,7 +144,7 @@ export function AdminDashboard() {
                 {report.topViewedProducts.length === 0 && <li className="muted">Chưa có dữ liệu.</li>}
                 {report.topViewedProducts.map((product) => (
                   <li key={product.productId}>
-                    <a className="link" href={"/products/" + product.productId + "?source=api"}>
+                    <a className="link" href={"/products/" + product.productId}>
                       {product.name}
                     </a>
                     <span>{product.views} lượt</span>

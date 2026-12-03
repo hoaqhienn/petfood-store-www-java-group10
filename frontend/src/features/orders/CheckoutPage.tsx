@@ -136,7 +136,7 @@ export function CheckoutPage() {
       {empty ? (
         <div className="panel empty-state">
           <h2>Giỏ hàng đang trống</h2>
-          <a className="button" href="/products?source=api">
+          <a className="button" href="/products">
             Chọn món cho bé
           </a>
         </div>
@@ -179,7 +179,7 @@ export function CheckoutPage() {
               <button className="button" disabled={busy || stale}>
                 {busy ? "Đang đặt hàng…" : uncertain ? "Gửi lại đơn hàng" : "Đặt hàng"}
               </button>
-              <a className="button button--ghost" href="/cart?source=api">
+              <a className="button button--ghost" href="/cart">
                 Sửa giỏ hàng
               </a>
             </div>

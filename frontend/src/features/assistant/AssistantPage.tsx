@@ -159,7 +159,7 @@ export function AssistantPage() {
                 {turn.reply && turn.reply.products.length > 0 && (
                   <div className="suggestions">
                     {turn.reply.products.map((product) => (
-                      <a key={product.id} className="suggestion" href={product.link + "?source=api"}>
+                      <a key={product.id} className="suggestion" href={product.link}>
                         <strong>{product.name}</strong>
                         <span className="price">{formatPrice(product.price)}</span>
                         <span className={product.availableStock > 0 ? "small" : "small out"}>

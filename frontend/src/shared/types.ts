@@ -1,5 +1,6 @@
 export interface Product {
   id: string;
+  sku?: string;
   name: string;
   description: string;
   brand: string;
@@ -9,7 +10,7 @@ export interface Product {
   weightGrams: number;
   price: string;
   availableStock: number;
-  imageUrl?: string;
+  imageUrl?: string | null;
   color?: string;
   flavor?: string;
 }
@@ -27,11 +28,11 @@ export function shopLink(
   path = "/products",
   params: Record<string, string> = {},
 ) {
-  return (
-    path +
-    "?" +
-    new URLSearchParams({ source: isDemo ? "demo" : "api", ...params })
-  );
+  // Link gọn khi dùng API; chế độ demo vẫn giữ source=demo qua các trang.
+  const query = new URLSearchParams(
+    isDemo ? { source: "demo", ...params } : params,
+  ).toString();
+  return query ? `${path}?${query}` : path;
 }
 export function formatPrice(price: string | number) {
   return new Intl.NumberFormat("vi-VN", {

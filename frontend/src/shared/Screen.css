@@ -1,0 +1,56 @@
+.service-screen {
+  background: white;
+  padding: clamp(18px, 4vw, 42px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  max-width: 1000px;
+  margin: auto;
+}
+.service-screen form,
+.service-screen label {
+  display: grid;
+  gap: 8px;
+}
+.service-screen form {
+  max-width: 520px;
+  gap: 16px;
+  margin: 18px 0;
+}
+.service-screen input,
+.service-screen select,
+.service-screen textarea {
+  padding: 10px;
+  border: 1px solid #becde0;
+  border-radius: 6px;
+  font: inherit;
+}
+.service-screen button,
+.service-screen a,
+.service-links a {
+  color: #164caa;
+}
+.service-screen button {
+  padding: 8px 14px;
+  background: #edf4ff;
+  border: 1px solid #c4d8f8;
+  border-radius: 6px;
+}
+.service-screen article {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.service-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.service-screen [role="alert"] {
+  color: #963e25;
+}
+.service-screen nav {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}

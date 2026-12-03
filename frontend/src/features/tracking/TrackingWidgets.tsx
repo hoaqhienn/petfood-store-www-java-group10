@@ -127,7 +127,7 @@ export function Recommendations() {
           <a
             key={item.impressionId}
             className="recommendation"
-            href={item.link + "?source=api"}
+            href={item.link}
             onClick={() => track({ name: "recommendation_click", impressionId: item.impressionId })}
           >
             <strong>{item.name}</strong>
