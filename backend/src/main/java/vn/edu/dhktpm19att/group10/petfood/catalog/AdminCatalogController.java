@@ -4,7 +4,7 @@ import java.net.URI;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
@@ -88,7 +88,8 @@ class AdminCatalogController {
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(DuplicateKeyException.class)
+    /** A UNIQUE race the service pre-check missed (JPA reports it at flush). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> duplicate() {
         return ApiError.of(409, "DUPLICATE_VALUE", "SKU hoặc slug đã tồn tại.");
     }

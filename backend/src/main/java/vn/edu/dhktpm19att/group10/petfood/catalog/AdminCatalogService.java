@@ -2,19 +2,22 @@ package vn.edu.dhktpm19att.group10.petfood.catalog;
 
 import static vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogInput.*;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.dhktpm19att.group10.petfood.account.AccountAccess;
-import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogRepository.ProductRow;
-import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogRepository.ProductValues;
+import vn.edu.dhktpm19att.group10.petfood.account.UserAccountRepository;
 import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.AdminCategoryResponse;
 import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.AdminProductResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiException;
@@ -31,12 +34,21 @@ class AdminCatalogService {
             "lifeStage", "brand", "weightGrams", "price", "imageUrl", "status", "version");
     private static final Set<String> CONTENT_FIELDS = Set.of("name", "description", "species", "lifeStage", "brand");
 
-    private final AccountAccess access;
-    private final AdminCatalogRepository catalog;
+    private static final Sort BY_NAME = Sort.by("name", "id");
 
-    AdminCatalogService(AccountAccess access, AdminCatalogRepository catalog) {
+    private final AccountAccess access;
+    private final CategoryRepository categories;
+    private final ProductRepository products;
+    private final InventoryMovementRepository movements;
+    private final UserAccountRepository users;
+
+    AdminCatalogService(AccountAccess access, CategoryRepository categories, ProductRepository products,
+            InventoryMovementRepository movements, UserAccountRepository users) {
         this.access = access;
-        this.catalog = catalog;
+        this.categories = categories;
+        this.products = products;
+        this.movements = movements;
+        this.users = users;
     }
 
     // ---- categories ----
@@ -47,9 +59,10 @@ class AdminCatalogService {
         checkPage(page, size, q);
         status = blankToNull(status);
         if (status != null && !STATUSES.contains(status)) throw invalidQuery();
-        long total = catalog.countCategories(q, status);
-        return PageResponse.of(catalog.searchCategories(q, status, size, (long) page * size),
-                AdminCategoryResponse::from, page, size, total);
+        var found = categories.findAll(CategoryRepository.matching(q, status), PageRequest.of(page, size, BY_NAME));
+        var counts = productCounts(found.map(Category::getId).getContent());
+        var items = found.map(c -> AdminCategoryResponse.from(c, counts.getOrDefault(c.getId(), 0L))).getContent();
+        return PageResponse.of(items, page, size, found.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -66,8 +79,8 @@ class AdminCatalogService {
         String name = text(body, "name", 1, 120, true);
         String slug = slug(body);
         String status = choice(body, "status", STATUSES, true);
-        if (catalog.slugExists(slug, null)) throw duplicate();
-        return findCategory(catalog.insertCategory(name, slug, status));
+        if (categories.existsBySlug(slug)) throw duplicate();
+        return AdminCategoryResponse.from(categories.saveAndFlush(new Category(name, slug, status)), 0);
     }
 
     @Transactional
@@ -76,14 +89,16 @@ class AdminCatalogService {
         long categoryId = AdminCatalogInput.id(id, "CATEGORY_NOT_FOUND");
         whitelist(body, CATEGORY_FIELDS);
         long version = version(body);
-        var current = catalog.lockCategoryRow(categoryId).orElseThrow(AdminCatalogService::categoryNotFound);
-        if (current.version() != version) throw versionConflict();
-        String name = body.has("name") ? text(body, "name", 1, 120, true) : current.name();
-        String slug = body.has("slug") ? slug(body) : current.slug();
-        String status = body.has("status") ? choice(body, "status", STATUSES, true) : current.status();
-        if (catalog.slugExists(slug, categoryId)) throw duplicate();
-        catalog.updateCategory(categoryId, name, slug, status);
-        return findCategory(categoryId);
+        var category = categories.lockById(categoryId).orElseThrow(AdminCatalogService::categoryNotFound);
+        if (category.getVersion() != version) throw versionConflict();
+        String name = body.has("name") ? text(body, "name", 1, 120, true) : category.getName();
+        String slug = body.has("slug") ? slug(body) : category.getSlug();
+        String status = body.has("status") ? choice(body, "status", STATUSES, true) : category.getStatus();
+        if (categories.existsBySlugAndIdNot(slug, categoryId)) throw duplicate();
+        category.update(name, slug, status);
+        // Flush so @Version is incremented before the response is built.
+        categories.flush();
+        return categoryResponse(category);
     }
 
     /** BR04: a category with any product, hidden ones included, cannot be deleted. */
@@ -91,11 +106,11 @@ class AdminCatalogService {
     public void deleteCategory(Authentication auth, String id) {
         access.requireActiveAdmin(auth);
         long categoryId = AdminCatalogInput.id(id, "CATEGORY_NOT_FOUND");
-        if (!catalog.lockCategory(categoryId)) throw categoryNotFound();
-        if (catalog.countProductsIn(categoryId) > 0) {
+        var category = categories.lockById(categoryId).orElseThrow(AdminCatalogService::categoryNotFound);
+        if (products.countByCategoryId(categoryId) > 0) {
             throw new ApiException(409, "CATEGORY_NOT_EMPTY", "Danh mục còn sản phẩm (kể cả sản phẩm ẩn) nên chưa thể xóa.");
         }
-        catalog.deleteCategory(categoryId);
+        categories.delete(category);
     }
 
     // ---- products ----
@@ -108,9 +123,8 @@ class AdminCatalogService {
         if ((status != null && !STATUSES.contains(status)) || (categoryId != null && categoryId < 1)) {
             throw invalidQuery();
         }
-        long total = catalog.countProducts(q, categoryId, status);
-        return PageResponse.of(catalog.searchProducts(q, categoryId, status, size, (long) page * size),
-                AdminProductResponse::from, page, size, total);
+        var found = products.findAll(ProductRepository.matching(q, categoryId, status), PageRequest.of(page, size, BY_NAME));
+        return PageResponse.of(found.getContent(), AdminProductResponse::from, page, size, found.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -129,11 +143,14 @@ class AdminCatalogService {
         long categoryId = positiveLong(body, "categoryId");
         var values = productValues(body, null);
         int initialStock = body.has("initialStock") ? integer(body, "initialStock", 0, 1_000_000) : 0;
-        if (!catalog.lockCategory(categoryId)) throw invalid("Danh mục không tồn tại.");
-        if (catalog.skuExists(values.sku(), null)) throw duplicate();
-        long id = catalog.insertProduct(categoryId, values, initialStock);
-        if (initialStock > 0) catalog.insertAdminMovement(id, values.sku(), admin, initialStock, "Tồn ban đầu");
-        return findProduct(id);
+        var category = categories.lockById(categoryId).orElseThrow(() -> invalid("Danh mục không tồn tại."));
+        if (products.existsBySku(values.sku())) throw duplicate();
+        var product = products.saveAndFlush(new Product(category, values, initialStock));
+        if (initialStock > 0) {
+            movements.save(InventoryMovement.adminAdjustment(product, users.getReferenceById(admin), initialStock,
+                    "Tồn ban đầu"));
+        }
+        return AdminProductResponse.from(product);
     }
 
     /** Stock is not writable here; it changes only through {@link #adjustStock}. */
@@ -144,14 +161,17 @@ class AdminCatalogService {
         whitelist(body, PRODUCT_FIELDS);
         long version = version(body);
         Long target = body.has("categoryId") ? positiveLong(body, "categoryId") : null;
-        var current = lockProduct(productId, target);
-        if (current.version() != version) throw versionConflict();
-        if (target != null && !catalog.categoryExists(target)) throw invalid("Danh mục không tồn tại.");
-        var values = productValues(body, current);
-        if (catalog.skuExists(values.sku(), productId)) throw duplicate();
+        var product = lockProduct(productId, target);
+        if (product.getVersion() != version) throw versionConflict();
+        // The target category is already locked (and so in the persistence context) when it exists.
+        var category = target == null ? product.getCategory()
+                : categories.findById(target).orElseThrow(() -> invalid("Danh mục không tồn tại."));
+        var values = productValues(body, product.values());
+        if (products.existsBySkuAndIdNot(values.sku(), productId)) throw duplicate();
         boolean content = CONTENT_FIELDS.stream().anyMatch(body::has);
-        catalog.updateProduct(productId, target == null ? current.categoryId() : target, values, content);
-        return findProduct(productId);
+        product.update(category, values, content);
+        products.flush();
+        return AdminProductResponse.from(product);
     }
 
     @Transactional
@@ -163,15 +183,16 @@ class AdminCatalogService {
         if (delta == 0) throw invalid("Số lượng điều chỉnh phải khác 0.");
         String reason = text(body, "reason", 1, 500, true);
         long version = version(body);
-        var current = lockProduct(productId, null);
+        var product = lockProduct(productId, null);
         // Checkout also bumps the product version, so a stale form cannot overwrite stock sold meanwhile (AC30).
-        if (current.version() != version) throw versionConflict();
-        if ((long) current.stock() + delta < 0) {
+        if (product.getVersion() != version) throw versionConflict();
+        if ((long) product.getAvailableStock() + delta < 0) {
             throw new ApiException(422, "INVALID_STOCK", "Tồn kho sau điều chỉnh không được âm.");
         }
-        catalog.changeStock(productId, delta);
-        catalog.insertAdminMovement(productId, current.sku(), admin, delta, reason);
-        return findProduct(productId);
+        product.adjustStock(delta);
+        movements.save(InventoryMovement.adminAdjustment(product, users.getReferenceById(admin), delta, reason));
+        products.flush();
+        return AdminProductResponse.from(product);
     }
 
     /** BR04: a product in any order, cancelled ones included, can only be hidden. */
@@ -179,30 +200,31 @@ class AdminCatalogService {
     public void deleteProduct(Authentication auth, String id) {
         access.requireActiveAdmin(auth);
         long productId = AdminCatalogInput.id(id, "PRODUCT_NOT_FOUND");
-        lockProduct(productId, null);
-        if (catalog.countOrderLines(productId) > 0) {
+        var product = lockProduct(productId, null);
+        if (products.countOrderLines(productId) > 0) {
             throw new ApiException(409, "PRODUCT_REFERENCED", "Sản phẩm đã có trong đơn hàng (kể cả đơn hủy). Hãy ẩn thay vì xóa.");
         }
-        catalog.deleteProduct(productId);
+        // Inventory movements keep their sku_snapshot; their product_id becomes NULL through the foreign key.
+        products.delete(product);
     }
 
     // ---- helpers ----
 
     /** Locks the current and target categories in id order, then the product. */
-    private ProductRow lockProduct(long productId, Long targetCategory) {
-        long category = catalog.categoryOfProduct(productId).orElseThrow(AdminCatalogService::productNotFound);
+    private Product lockProduct(long productId, Long targetCategory) {
+        long category = products.findCategoryIdById(productId).orElseThrow(AdminCatalogService::productNotFound);
         var lockIds = new TreeSet<Long>(List.of(category));
         if (targetCategory != null) lockIds.add(targetCategory);
-        catalog.lockCategories(lockIds);
-        var current = catalog.lockProductRow(productId).orElseThrow(AdminCatalogService::productNotFound);
-        if (!lockIds.contains(current.categoryId())) {
+        categories.lockAllById(lockIds);
+        var product = products.lockById(productId).orElseThrow(AdminCatalogService::productNotFound);
+        if (!lockIds.contains(product.getCategory().getId())) {
             throw new ApiException(409, "VERSION_CONFLICT", "Sản phẩm vừa đổi danh mục. Hãy tải lại.");
         }
-        return current;
+        return product;
     }
 
     /** On create every field is required; on update only the fields sent replace the current ones. */
-    private static ProductValues productValues(JsonNode body, ProductRow current) {
+    private static Product.Values productValues(JsonNode body, Product.Values current) {
         boolean create = current == null;
         String sku = body.has("sku") || create ? sku(body) : current.sku();
         String name = body.has("name") || create ? text(body, "name", 1, 200, true) : current.name();
@@ -217,15 +239,28 @@ class AdminCatalogService {
         var price = body.has("price") || create ? price(body) : current.price();
         String imageUrl = body.has("imageUrl") || create ? imageUrl(body) : current.imageUrl();
         String status = body.has("status") || create ? choice(body, "status", STATUSES, true) : current.status();
-        return new ProductValues(sku, name, description, species, lifeStage, brand, weight, price, imageUrl, status);
+        return new Product.Values(sku, name, description, species, lifeStage, brand, weight, price, imageUrl, status);
     }
 
     private AdminCategoryResponse findCategory(long id) {
-        return catalog.findCategory(id).map(AdminCategoryResponse::from).orElseThrow(AdminCatalogService::categoryNotFound);
+        return categories.findById(id).map(this::categoryResponse).orElseThrow(AdminCatalogService::categoryNotFound);
+    }
+
+    private AdminCategoryResponse categoryResponse(Category category) {
+        return AdminCategoryResponse.from(category, products.countByCategoryId(category.getId()));
     }
 
     private AdminProductResponse findProduct(long id) {
-        return catalog.findProduct(id).map(AdminProductResponse::from).orElseThrow(AdminCatalogService::productNotFound);
+        return products.findWithCategoryById(id).map(AdminProductResponse::from)
+                .orElseThrow(AdminCatalogService::productNotFound);
+    }
+
+    /** One grouped query for the product counts of a page of categories. */
+    private Map<Long, Long> productCounts(List<Long> categoryIds) {
+        var counts = new HashMap<Long, Long>();
+        if (categoryIds.isEmpty()) return counts;
+        for (Object[] row : products.countByCategory(categoryIds)) counts.put((Long) row[0], (Long) row[1]);
+        return counts;
     }
 
     /** An empty filter from a form (status=) means "no filter", not an invalid value. */

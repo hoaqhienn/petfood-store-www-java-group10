@@ -3,6 +3,7 @@ package vn.edu.dhktpm19att.group10.petfood.common;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -24,6 +25,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> rejected(ApiException error) {
         return ApiError.of(error.status(), error.code(), error.getMessage());
+    }
+
+    /** A row changed between read and write (@Version check failed at flush). */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<ApiError> versionConflict() {
+        return ApiError.of(409, "VERSION_CONFLICT", "Dữ liệu đã thay đổi. Hãy tải lại.");
     }
 
     @ExceptionHandler(DataAccessException.class)
