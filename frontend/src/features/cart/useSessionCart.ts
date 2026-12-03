@@ -6,11 +6,11 @@ import { sessionReady } from "../../shared/http";
 
 export const CartBusyContext = createContext(false);
 
-export function useSessionCart(enabled: boolean) {
+export function useSessionCart() {
   const client = useRef(new SessionCartClient());
   const locked = useRef(false);
   const [cart, setCart] = useState<SessionCart | null>(null);
-  const [busy, setBusy] = useState(enabled);
+  const [busy, setBusy] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -21,7 +21,6 @@ export function useSessionCart(enabled: boolean) {
   }
 
   useEffect(() => {
-    if (!enabled) return;
     let active = true;
     // Dùng chung Session với các request khác của trang (xem sessionReady).
     sessionReady()
@@ -39,7 +38,7 @@ export function useSessionCart(enabled: boolean) {
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, []);
 
   async function reload() {
     if (locked.current || busy) return;

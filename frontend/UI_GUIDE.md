@@ -18,26 +18,23 @@ Mở http://127.0.0.1:5173. Nếu cổng đã có tiến trình đang chạy, d�
 - `src/app/styles.css`: màu dùng chung, reset và responsive nền tảng.
 - `src/components/`: Header, Sidebar, Hero, Footer, ProductCard, ProductImage; mỗi thành phần có CSS riêng.
 - `src/features/catalog/`: trang danh sách, chi tiết, hook tải dữ liệu và client API tách biệt.
-- `src/features/cart/`: `cartApi.ts` xử lý API Session/CSRF; `useSessionCart.ts` quản lý trạng thái; `CartPage.tsx` và CSS cho trang `/cart`. Giỏ mẫu và drawer tách riêng.
-- `src/shared/`: kiểu dữ liệu, định dạng tiền, link có chế độ nguồn dữ liệu, icon dùng lại.
-- `src/data/demoProducts.ts`: dữ liệu minh họa, không trộn với JSX.
+- `src/features/cart/`: `cartApi.ts` xử lý API Session/CSRF; `useSessionCart.ts` quản lý trạng thái; `CartPage.tsx` và CSS cho trang `/cart`.
+- `src/shared/`: kiểu dữ liệu, định dạng tiền, tạo link cửa hàng, icon dùng lại.
 
 Thẻ sản phẩm được render bằng `map` từ dữ liệu, không sao chép HTML từng sản phẩm. Danh sách ở trang chủ và trang sản phẩm dùng chung `ProductListing`.
 
-## Hai chế độ
+## Dữ liệu
 
-- Mặc định dùng API: danh mục và chi tiết từ `/api/v1/products`; giỏ tại `/cart` gọi API Session theo `docs/CART_FRONTEND_HANDOFF.md`. Proxy Vite giữ nguyên sang Spring Boot cổng 8080. Không tự thay bằng dữ liệu mẫu khi API lỗi.
-- Chỉ khi mở `?source=demo` mới dùng 8 sản phẩm minh họa và giỏ localStorage. Không trộn giỏ mẫu với giỏ Session.
+- Mọi dữ liệu lấy từ API: danh mục và chi tiết từ `/api/v1/products`; giỏ tại `/cart` gọi API Session theo `docs/CART_FRONTEND_HANDOFF.md`. Proxy Vite giữ nguyên sang Spring Boot cổng 8080. Không tự thay bằng dữ liệu mẫu khi API lỗi.
 - Giỏ API khởi tạo GET cart rồi GET CSRF tuần tự; POST/PATCH gửi expectedRevision, DELETE xong đọc lại giỏ; tổng tiền lấy từ subtotal server. Lỗi 409/403 hoặc mất phản hồi yêu cầu đọc lại và người dùng chủ động thao tác tiếp, không tự gửi lại POST.
-- Tài khoản, đặt hàng COD, đơn hàng, thú cưng, trợ lý AI, tracking và quản trị chỉ chạy ở chế độ API (cần Spring Boot); chế độ `source=demo` giữ nguyên như trước.
-- Banner chuyển bằng nút, không tự chạy. Hiệu ứng xuất hiện, hover và drawer tôn trọng `prefers-reduced-motion`.
+- Banner chuyển bằng nút, không tự chạy. Hiệu ứng xuất hiện và hover tôn trọng `prefers-reduced-motion`.
 
 ## Demo khi thuyết trình
 
 1. Trang chủ: giới thiệu tìm kiếm, danh mục, banner hai trạng thái.
 2. Bấm **Cho mèo**, chọn sắp xếp giá thấp đến cao.
 3. Tìm “cá hồi”, mở chi tiết sản phẩm.
-4. Khi backend đã chạy: thêm món còn hàng, mở `/cart`, sửa số lượng, xóa, tải lại để kiểm tra giỏ Session. Mở hai tab để thử revision cũ. Với `source=demo`, nói rõ giỏ localStorage chỉ minh họa UI.
+4. Khi backend đã chạy: thêm món còn hàng, mở `/cart`, sửa số lượng, xóa, tải lại để kiểm tra giỏ Session. Mở hai tab để thử revision cũ.
 5. Thu nhỏ cửa sổ: menu cuộn ngang, lưới sản phẩm hai cột.
 6. Chuyển sang API: giải thích frontend gọi backend; nếu Spring Boot chưa chạy sẽ hiện trạng thái lỗi có nút thử lại.
 
@@ -63,9 +60,9 @@ Chạy dev với backend Docker: Vite proxy tới `127.0.0.1:8080` (không dùng
 
 - **Vì sao tách component?** Để tái sử dụng Header, ProductCard và các khối UI, giảm trùng lặp và sửa giao diện tại một nơi.
 - **State và props dùng ở đâu?** Hook `useSessionCart` giữ trạng thái được API xác nhận; App truyền số lượng cho Header và callback `onAdd` cho ProductListing/ProductCard. Context khóa nút thêm khi đang gửi hoặc chưa khởi tạo được giỏ.
-- **useEffect làm gì?** Tải danh mục khi tham số truy vấn thay đổi, hủy request khi rời trang; quản lý timeout và focus của drawer.
-- **Dữ liệu là thật chưa?** Mặc định gọi Spring Boot. Backend cần PostgreSQL và Redis theo hướng dẫn local. Chế độ `source=demo` riêng mới dùng dữ liệu giả.
-- **localStorage có bảo đảm giá và tồn kho không?** Không. Nó chỉ phục vụ demo UI. Khi đặt hàng thật, backend phải xác thực sản phẩm, giá, tồn kho và quyền truy cập.
+- **useEffect làm gì?** Tải danh mục khi tham số truy vấn thay đổi, hủy request khi rời trang; quản lý timeout.
+- **Dữ liệu là thật chưa?** Luôn gọi Spring Boot. Backend cần PostgreSQL và Redis theo hướng dẫn local; dữ liệu mẫu nạp qua seed Flyway `db/demo`.
+- **Giá và tồn kho trong giỏ có tin được không?** Giỏ lưu trong Session phía server; khi đặt hàng, backend xác thực lại sản phẩm, giá, tồn kho và quyền truy cập.
 - **Responsive/animation làm thế nào?** CSS Grid, media query, transition và keyframes; có chế độ giảm chuyển động.
 - **Tại sao chưa dùng React Router?** Phạm vi hiện tại chỉ vài đường dẫn, dùng URL và tải lại trang để giữ đơn giản. Có thể chuyển sang router khi thêm nhiều trang.
 

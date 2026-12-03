@@ -19,7 +19,7 @@ interface CsrfToken {
   headerName: string;
 }
 
-export class CartApiError extends Error {
+class CartApiError extends Error {
   constructor(
     public status: number,
     public code: string,

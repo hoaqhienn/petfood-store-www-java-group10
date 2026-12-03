@@ -15,11 +15,10 @@ import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 import vn.edu.dhktpm19att.group10.petfood.account.UserAccount;
-import vn.edu.dhktpm19att.group10.petfood.checkout.CustomerOrder;
 
 /**
  * One stock change, never edited. The product and actor may be deleted later (the database sets them to NULL);
- * {@code skuSnapshot} keeps the history readable. An order is set only for checkout, cancellation and order edits.
+ * {@code skuSnapshot} keeps the history readable. Movements of checkout and order edits are written with SQL.
  */
 @Entity
 @Table(name = "inventory_movement")
@@ -35,10 +34,6 @@ public class InventoryMovement {
 
     @Column(name = "sku_snapshot", nullable = false, updatable = false)
     private String skuSnapshot;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id", updatable = false)
-    private CustomerOrder order;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "actor_id")
@@ -67,13 +62,4 @@ public class InventoryMovement {
         movement.reason = "ADMIN_ADJUSTMENT: " + reason;
         return movement;
     }
-
-    public Long getId() { return id; }
-    public Product getProduct() { return product; }
-    public String getSkuSnapshot() { return skuSnapshot; }
-    public CustomerOrder getOrder() { return order; }
-    public UserAccount getActor() { return actor; }
-    public int getDelta() { return delta; }
-    public String getReason() { return reason; }
-    public Instant getCreatedAt() { return createdAt; }
 }

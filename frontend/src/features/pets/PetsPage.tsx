@@ -38,7 +38,7 @@ function toDraft(pet: Pet): Draft {
   };
 }
 
-export function age(pet: Pet) {
+function age(pet: Pet) {
   let months = pet.estimatedAgeMonths;
   if (pet.birthDate) {
     const born = new Date(pet.birthDate + "T00:00:00");
