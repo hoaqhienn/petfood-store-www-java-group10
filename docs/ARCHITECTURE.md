@@ -38,6 +38,7 @@ Phân tầng trong backend:
 - **Controller** (`*Controller`): chỉ ánh xạ HTTP, kiểm tra định dạng đầu vào (`@Valid`) và gọi service. Không truy cập JdbcTemplate/Redis.
 - **Service** (`*Service`): quy tắc nghiệp vụ, kiểm tra quyền (`AccountAccess`), `@Transactional`. Lỗi nghiệp vụ ném `common.ApiException(status, code, message)`; `ApiExceptionHandler` chuyển thành `{code, message, fieldErrors, traceId}`.
 - **Repository** (`*Repository`, `@Repository`): toàn bộ SQL (JdbcTemplate) và truy cập Redis; không chứa quy tắc nghiệp vụ.
+- **DTO** (`*Dtos`, ví dụ `AccountDtos.AccountResponse`, `CatalogDtos.ProductResponse`): service chuyển bản ghi của repository thành DTO trước khi trả cho controller, nên response không bao giờ chứa trực tiếp dòng dữ liệu (password hash, email đầy đủ của người nhận, owner id…). Danh sách phân trang dùng chung `common.PageResponse<T>`.
 
 Spring Security hiện chỉ public GET `/api/v1/info` và `/actuator/health`; mọi route API khác bị từ chối. Chưa có tài khoản admin mặc định, chưa có login. Khi triển khai xác thực: thêm password encoder, Session authentication, CSRF token flow cho React và kiểm tra role ở backend. Không tắt CSRF để giải quyết lỗi tích hợp. Trang `/admin` hiện chỉ là trang giữ chỗ công khai, không phải lớp bảo vệ dữ liệu.
 

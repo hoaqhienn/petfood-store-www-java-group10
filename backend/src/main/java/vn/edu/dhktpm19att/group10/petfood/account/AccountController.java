@@ -20,7 +20,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
-import vn.edu.dhktpm19att.group10.petfood.account.AccountRepository.Summary;
+import vn.edu.dhktpm19att.group10.petfood.account.AccountDtos.AccountResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 
 /** Sign-up, sign-in and the current user. Owns the HTTP Session; rules live in {@link AccountService}. */
@@ -46,11 +46,11 @@ class AccountController {
     ResponseEntity<?> register(@Valid @RequestBody Registration request) {
         var account = accounts.register(request.email(), request.displayName(), request.password());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("user", account.summary(), "emailStatus", "PENDING"));
+                .body(Map.of("user", account, "emailStatus", "PENDING"));
     }
 
     @PostMapping("/auth/login")
-    Summary login(@Valid @RequestBody Credentials request, HttpServletRequest http, HttpServletResponse response) {
+    AccountResponse login(@Valid @RequestBody Credentials request, HttpServletRequest http, HttpServletResponse response) {
         var account = accounts.authenticate(request.email(), request.password());
         // Keep the guest cart, then rotate the Session id and CSRF token against fixation.
         var session = http.getSession();
@@ -61,15 +61,15 @@ class AccountController {
         csrf.saveToken(null, http, response);
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                Long.toString(account.id()), null, List.of(new SimpleGrantedAuthority("ROLE_" + account.role()))));
+                account.id(), null, List.of(new SimpleGrantedAuthority("ROLE_" + account.role()))));
         SecurityContextHolder.setContext(context);
         contexts.saveContext(context, http, response);
-        return account.summary();
+        return account;
     }
 
     @GetMapping("/me")
-    Summary me(Authentication authentication) {
-        return accounts.current(authentication).summary();
+    AccountResponse me(Authentication authentication) {
+        return accounts.current(authentication);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

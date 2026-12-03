@@ -7,8 +7,9 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import vn.edu.dhktpm19att.group10.petfood.account.AccountRepository.User;
+import vn.edu.dhktpm19att.group10.petfood.account.AccountDtos.UserResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
+import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Admin user management (F08). */
 @RestController
@@ -21,19 +22,19 @@ class AdminUserController {
     }
 
     @GetMapping
-    AdminUserService.Page list(Authentication auth, @RequestParam(defaultValue = "") String q,
+    PageResponse<UserResponse> list(Authentication auth, @RequestParam(defaultValue = "") String q,
             @RequestParam(required = false) String status, @RequestParam(required = false) String role,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return users.list(auth, q, status, role, page, size);
     }
 
     @GetMapping("/{id}")
-    User detail(Authentication auth, @PathVariable String id) {
+    UserResponse detail(Authentication auth, @PathVariable String id) {
         return users.detail(auth, id);
     }
 
     @PatchMapping("/{id}")
-    User update(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
+    UserResponse update(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
         return users.update(auth, id, body);
     }
 

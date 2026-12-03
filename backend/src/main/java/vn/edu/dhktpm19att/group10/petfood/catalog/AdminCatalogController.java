@@ -9,10 +9,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogRepository.Category;
-import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogRepository.Product;
-import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogService.Page;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.AdminCategoryResponse;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.AdminProductResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
+import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Admin catalog endpoints (F07). Rules live in {@link AdminCatalogService}. */
 @RestController
@@ -25,24 +25,24 @@ class AdminCatalogController {
     }
 
     @GetMapping("/categories")
-    Page<Category> categories(Authentication auth, @RequestParam(defaultValue = "") String q,
+    PageResponse<AdminCategoryResponse> categories(Authentication auth, @RequestParam(defaultValue = "") String q,
             @RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return catalog.categories(auth, q, status, page, size);
     }
 
     @GetMapping("/categories/{id}")
-    Category category(Authentication auth, @PathVariable String id) {
+    AdminCategoryResponse category(Authentication auth, @PathVariable String id) {
         return catalog.category(auth, id);
     }
 
     @PostMapping("/categories")
-    ResponseEntity<Category> createCategory(Authentication auth, @RequestBody JsonNode body) {
+    ResponseEntity<AdminCategoryResponse> createCategory(Authentication auth, @RequestBody JsonNode body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(catalog.createCategory(auth, body));
     }
 
     @PatchMapping("/categories/{id}")
-    Category updateCategory(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
+    AdminCategoryResponse updateCategory(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
         return catalog.updateCategory(auth, id, body);
     }
 
@@ -53,29 +53,29 @@ class AdminCatalogController {
     }
 
     @GetMapping("/products")
-    Page<Product> products(Authentication auth, @RequestParam(defaultValue = "") String q,
+    PageResponse<AdminProductResponse> products(Authentication auth, @RequestParam(defaultValue = "") String q,
             @RequestParam(required = false) Long categoryId, @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return catalog.products(auth, q, categoryId, status, page, size);
     }
 
     @GetMapping("/products/{id}")
-    Product product(Authentication auth, @PathVariable String id) {
+    AdminProductResponse product(Authentication auth, @PathVariable String id) {
         return catalog.product(auth, id);
     }
 
     @PostMapping("/products")
-    ResponseEntity<Product> createProduct(Authentication auth, @RequestBody JsonNode body) {
+    ResponseEntity<AdminProductResponse> createProduct(Authentication auth, @RequestBody JsonNode body) {
         return ResponseEntity.status(HttpStatus.CREATED).body(catalog.createProduct(auth, body));
     }
 
     @PatchMapping("/products/{id}")
-    Product updateProduct(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
+    AdminProductResponse updateProduct(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
         return catalog.updateProduct(auth, id, body);
     }
 
     @PostMapping("/products/{id}/stock-adjustments")
-    Product adjustStock(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
+    AdminProductResponse adjustStock(Authentication auth, @PathVariable String id, @RequestBody JsonNode body) {
         return catalog.adjustStock(auth, id, body);
     }
 

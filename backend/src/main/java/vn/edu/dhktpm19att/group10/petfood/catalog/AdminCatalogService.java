@@ -13,8 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.dhktpm19att.group10.petfood.account.AccountAccess;
-import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogRepository.*;
+import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogRepository.ProductRow;
+import vn.edu.dhktpm19att.group10.petfood.catalog.AdminCatalogRepository.ProductValues;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.AdminCategoryResponse;
+import vn.edu.dhktpm19att.group10.petfood.catalog.CatalogDtos.AdminProductResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiException;
+import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /**
  * Admin catalog management (F07, BR01–BR04). Stock changes only through signed adjustments with an audit row;
@@ -35,29 +39,27 @@ class AdminCatalogService {
         this.catalog = catalog;
     }
 
-    record Page<T>(List<T> items, int page, int size, long totalElements, long totalPages) {}
-
     // ---- categories ----
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Page<Category> categories(Authentication auth, String q, String status, int page, int size) {
+    public PageResponse<AdminCategoryResponse> categories(Authentication auth, String q, String status, int page, int size) {
         access.requireActiveAdmin(auth);
         checkPage(page, size, q);
         status = blankToNull(status);
         if (status != null && !STATUSES.contains(status)) throw invalidQuery();
         long total = catalog.countCategories(q, status);
-        return new Page<>(catalog.searchCategories(q, status, size, (long) page * size), page, size, total,
-                pages(total, size));
+        return PageResponse.of(catalog.searchCategories(q, status, size, (long) page * size),
+                AdminCategoryResponse::from, page, size, total);
     }
 
     @Transactional(readOnly = true)
-    public Category category(Authentication auth, String id) {
+    public AdminCategoryResponse category(Authentication auth, String id) {
         access.requireActiveAdmin(auth);
         return findCategory(AdminCatalogInput.id(id, "CATEGORY_NOT_FOUND"));
     }
 
     @Transactional
-    public Category createCategory(Authentication auth, JsonNode body) {
+    public AdminCategoryResponse createCategory(Authentication auth, JsonNode body) {
         access.requireActiveAdmin(auth);
         whitelist(body, CATEGORY_FIELDS);
         if (body.has("version")) throw invalid("Không gửi version khi tạo mới.");
@@ -69,7 +71,7 @@ class AdminCatalogService {
     }
 
     @Transactional
-    public Category updateCategory(Authentication auth, String id, JsonNode body) {
+    public AdminCategoryResponse updateCategory(Authentication auth, String id, JsonNode body) {
         access.requireActiveAdmin(auth);
         long categoryId = AdminCatalogInput.id(id, "CATEGORY_NOT_FOUND");
         whitelist(body, CATEGORY_FIELDS);
@@ -99,7 +101,7 @@ class AdminCatalogService {
     // ---- products ----
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Page<Product> products(Authentication auth, String q, Long categoryId, String status, int page, int size) {
+    public PageResponse<AdminProductResponse> products(Authentication auth, String q, Long categoryId, String status, int page, int size) {
         access.requireActiveAdmin(auth);
         checkPage(page, size, q);
         status = blankToNull(status);
@@ -107,18 +109,18 @@ class AdminCatalogService {
             throw invalidQuery();
         }
         long total = catalog.countProducts(q, categoryId, status);
-        return new Page<>(catalog.searchProducts(q, categoryId, status, size, (long) page * size), page, size, total,
-                pages(total, size));
+        return PageResponse.of(catalog.searchProducts(q, categoryId, status, size, (long) page * size),
+                AdminProductResponse::from, page, size, total);
     }
 
     @Transactional(readOnly = true)
-    public Product product(Authentication auth, String id) {
+    public AdminProductResponse product(Authentication auth, String id) {
         access.requireActiveAdmin(auth);
         return findProduct(AdminCatalogInput.id(id, "PRODUCT_NOT_FOUND"));
     }
 
     @Transactional
-    public Product createProduct(Authentication auth, JsonNode body) {
+    public AdminProductResponse createProduct(Authentication auth, JsonNode body) {
         long admin = access.requireActiveAdmin(auth);
         var allowed = new HashSet<>(PRODUCT_FIELDS);
         allowed.remove("version");
@@ -136,7 +138,7 @@ class AdminCatalogService {
 
     /** Stock is not writable here; it changes only through {@link #adjustStock}. */
     @Transactional
-    public Product updateProduct(Authentication auth, String id, JsonNode body) {
+    public AdminProductResponse updateProduct(Authentication auth, String id, JsonNode body) {
         access.requireActiveAdmin(auth);
         long productId = AdminCatalogInput.id(id, "PRODUCT_NOT_FOUND");
         whitelist(body, PRODUCT_FIELDS);
@@ -153,7 +155,7 @@ class AdminCatalogService {
     }
 
     @Transactional
-    public Product adjustStock(Authentication auth, String id, JsonNode body) {
+    public AdminProductResponse adjustStock(Authentication auth, String id, JsonNode body) {
         long admin = access.requireActiveAdmin(auth);
         long productId = AdminCatalogInput.id(id, "PRODUCT_NOT_FOUND");
         whitelist(body, Set.of("delta", "reason", "version"));
@@ -218,12 +220,12 @@ class AdminCatalogService {
         return new ProductValues(sku, name, description, species, lifeStage, brand, weight, price, imageUrl, status);
     }
 
-    private Category findCategory(long id) {
-        return catalog.findCategory(id).orElseThrow(AdminCatalogService::categoryNotFound);
+    private AdminCategoryResponse findCategory(long id) {
+        return catalog.findCategory(id).map(AdminCategoryResponse::from).orElseThrow(AdminCatalogService::categoryNotFound);
     }
 
-    private Product findProduct(long id) {
-        return catalog.findProduct(id).orElseThrow(AdminCatalogService::productNotFound);
+    private AdminProductResponse findProduct(long id) {
+        return catalog.findProduct(id).map(AdminProductResponse::from).orElseThrow(AdminCatalogService::productNotFound);
     }
 
     /** An empty filter from a form (status=) means "no filter", not an invalid value. */
@@ -233,10 +235,6 @@ class AdminCatalogService {
 
     private static void checkPage(int page, int size, String q) {
         if (page < 0 || size < 1 || size > 100 || q.length() > 200) throw invalidQuery();
-    }
-
-    private static long pages(long total, int size) {
-        return total / size + (total % size == 0 ? 0 : 1);
     }
 
     /** Checked before writing so a duplicate does not abort the transaction; the UNIQUE index covers races. */

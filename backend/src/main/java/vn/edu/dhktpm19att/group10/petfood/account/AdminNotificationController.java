@@ -5,8 +5,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import vn.edu.dhktpm19att.group10.petfood.account.NotificationRepository.Notification;
+import vn.edu.dhktpm19att.group10.petfood.account.AccountDtos.NotificationResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
+import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Admin view of the email outbox (BR19–BR20). */
 @RestController
@@ -19,14 +20,14 @@ class AdminNotificationController {
     }
 
     @GetMapping
-    NotificationService.Page list(Authentication auth, @RequestParam(required = false) String status,
+    PageResponse<NotificationResponse> list(Authentication auth, @RequestParam(required = false) String status,
             @RequestParam(required = false) String type, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return notifications.list(auth, status, type, page, size);
     }
 
     @PostMapping("/{id}/retry")
-    Notification retry(Authentication auth, @PathVariable String id) {
+    NotificationResponse retry(Authentication auth, @PathVariable String id) {
         return notifications.retry(auth, id);
     }
 

@@ -32,12 +32,7 @@ class AccountRepository {
     AccountRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     record Account(long id, String email, String displayName, String phone, String role, String status,
-            long version, String passwordHash) {
-        Summary summary() { return new Summary(Long.toString(id), email, displayName, phone, role, status, version); }
-    }
-
-    record Summary(String id, String email, String displayName, String phone, String role, String status,
-            long version) {}
+            long version, String passwordHash) {}
 
     /** The admin view of an account, with how many orders it has. */
     record User(String id, String email, String displayName, String phone, String role, String status,
