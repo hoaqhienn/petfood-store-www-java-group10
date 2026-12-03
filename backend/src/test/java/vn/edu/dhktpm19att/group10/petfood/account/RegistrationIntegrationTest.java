@@ -91,8 +91,11 @@ class RegistrationIntegrationTest {
                 SELECT role FROM user_account WHERE email_normalized = 'reg-plain@example.test'
                 """, String.class)).isEqualTo("CUSTOMER");
 
-        register("reg-short@example.test", "short", "").andExpect(status().isUnprocessableEntity());
-        register("not-an-email", "secret-password", "").andExpect(status().isUnprocessableEntity());
+        register("reg-short@example.test", "short", "").andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("password"))
+                .andExpect(jsonPath("$.message").value("Thông tin tài khoản không hợp lệ."));
+        register("not-an-email", "secret-password", "").andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_account WHERE email_normalized = 'reg-short@example.test'",
                 Integer.class)).isZero();
     }

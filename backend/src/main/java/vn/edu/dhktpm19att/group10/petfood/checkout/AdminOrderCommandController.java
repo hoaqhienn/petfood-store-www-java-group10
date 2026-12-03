@@ -30,6 +30,7 @@ class AdminOrderCommandController {
             "CONFIRMED", Set.of("SHIPPING", "CANCELLED"),
             "SHIPPING", Set.of("COMPLETED"));
     private static final Set<String> EDITABLE = Set.of("PENDING", "CONFIRMED");
+    private static final Set<String> STATUSES = Set.of("PENDING", "CONFIRMED", "SHIPPING", "COMPLETED", "CANCELLED");
 
     private final JdbcTemplate db;
     private final OrderHistoryController history;
@@ -46,6 +47,10 @@ class AdminOrderCommandController {
         long admin = activeAdmin(auth);
         String target = request.toStatus().strip();
         String reason = request.reason() == null ? "" : request.reason().strip();
+        // A status that does not exist is bad input, not a transition the current state forbids.
+        if (!STATUSES.contains(target)) {
+            throw reject(422, "INVALID_INPUT", "Trạng thái đích không hợp lệ.");
+        }
         if ("CANCELLED".equals(target) && reason.isEmpty()) {
             throw reject(422, "INVALID_INPUT", "Hủy đơn cần ghi lý do.");
         }

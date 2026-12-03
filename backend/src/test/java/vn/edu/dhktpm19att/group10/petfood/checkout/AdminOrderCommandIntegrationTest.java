@@ -65,6 +65,8 @@ class AdminOrderCommandIntegrationTest {
 
     @Test
     void adminMovesOrderThroughStateMachineAndCompletesCodOnlyWhenPaid() throws Exception {
+        transition("SHIPPED_TO_MARS", 0, null).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         transition("SHIPPING", 0, null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_ORDER_TRANSITION"));
         transition("CONFIRMED", 0, null).andExpect(status().isOk())
@@ -148,7 +150,7 @@ class AdminOrderCommandIntegrationTest {
         String body = "{\"toStatus\":\"CONFIRMED\",\"version\":0}";
         mvc.perform(post("/api/v1/admin/orders/{id}/transitions", order).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/admin/orders/{id}/transitions", order).with(csrf())
                         .with(user(Long.toString(customer)).roles("CUSTOMER"))
                         .contentType(MediaType.APPLICATION_JSON).content(body))

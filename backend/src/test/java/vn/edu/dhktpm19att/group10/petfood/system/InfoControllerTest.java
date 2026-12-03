@@ -26,8 +26,8 @@ class InfoControllerTest {
     }
 
     @Test
-    void unfinishedAdminApiIsNotPublic() throws Exception {
-        mvc.perform(get("/api/v1/admin/users")).andExpect(status().isForbidden());
+    void adminApiNeedsLogin() throws Exception {
+        mvc.perform(get("/api/v1/admin/users")).andExpect(status().isUnauthorized());
     }
 
     @Test
