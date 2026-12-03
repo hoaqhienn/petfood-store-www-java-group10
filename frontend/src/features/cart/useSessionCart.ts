@@ -1,6 +1,8 @@
 import { createContext, useEffect, useRef, useState } from "react";
 import { SessionCartClient, type SessionCart } from "./cartApi";
 import type { Product } from "../../shared/types";
+import { track } from "../../shared/tracking";
+import { sessionReady } from "../../shared/http";
 
 export const CartBusyContext = createContext(false);
 
@@ -21,8 +23,10 @@ export function useSessionCart(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    client.current
-      .refresh()
+    // Dùng chung Session với các request khác của trang (xem sessionReady).
+    sessionReady()
+      .catch(() => undefined)
+      .then(() => client.current.refresh())
       .catch((e: Error) => {
         if (active) setError(e.message || "Không tải được giỏ hàng.");
       })
@@ -72,6 +76,7 @@ export function useSessionCart(enabled: boolean) {
     setMessage("");
     try {
       await client.current.mutate(method, id, quantity);
+      if (method === "POST") track({ name: "add_to_cart", productId: id });
       setMessage(
         method === "POST"
           ? "Đã thêm sản phẩm vào giỏ hàng."

@@ -3,6 +3,8 @@ import { isDemo, shopLink } from "../../shared/types";
 import { useProducts } from "./useProducts";
 import { ProductCard } from "../../components/ProductCard";
 import { Icon } from "../../shared/Icon";
+import { useEffect } from "react";
+import { track } from "../../shared/tracking";
 import "./Catalog.css";
 
 export function ProductListing({
@@ -26,6 +28,14 @@ export function ProductListing({
     size: "12",
   }).toString();
   const { data, error } = useProducts(query);
+  // Chỉ gửi bộ lọc chuẩn hóa và độ dài câu tìm, không gửi nội dung câu tìm (BR25).
+  useEffect(() => {
+    if (!data || isDemo || (!q && !species)) return;
+    track({
+      name: "search",
+      metadata: { ...(species ? { species } : {}), resultCount: data.totalElements, queryLength: q.length },
+    });
+  }, [data]);
   const title = home
     ? "Món ngon được chọn mỗi ngày"
     : q

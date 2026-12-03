@@ -138,7 +138,24 @@ export function CartPage({
                 <span>Tạm tính</span>
                 <strong>{formatPrice(state.cart.subtotal)}</strong>
               </div>
-              <p className="notice">Chức năng đặt hàng chưa được triển khai.</p>
+              <div className="cart-checkout">
+                <p>
+                  Thanh toán khi nhận hàng (COD). Giá và tồn kho được kiểm tra lại khi đặt.
+                </p>
+                <a
+                  className={"button" + (state.cart.items.some((item) => item.availabilityError) ? " is-disabled" : "")}
+                  href="/checkout"
+                  aria-disabled={state.cart.items.some((item) => item.availabilityError)}
+                  onClick={(event) => {
+                    if (state.busy || state.cart?.items.some((item) => item.availabilityError)) event.preventDefault();
+                  }}
+                >
+                  Tiến hành đặt hàng
+                </a>
+                {state.cart.items.some((item) => item.availabilityError) && (
+                  <small className="cart-row-error">Hãy sửa các dòng báo lỗi trước khi đặt hàng.</small>
+                )}
+              </div>
             </>
           )}
         </>

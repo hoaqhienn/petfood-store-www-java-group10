@@ -66,3 +66,19 @@
     justify-self: start;
   }
 }
+.cart-checkout {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  margin-top: 20px;
+  text-align: right;
+}
+.cart-checkout p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+.button.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}

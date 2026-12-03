@@ -10,6 +10,8 @@ import {
 } from "../../shared/types";
 import { Icon } from "../../shared/Icon";
 import { getProduct } from "./catalogApi";
+import { track } from "../../shared/tracking";
+import { label, LIFE_STAGES, SPECIES } from "../../shared/labels";
 import "./Catalog.css";
 
 export function ProductDetail({
@@ -36,7 +38,9 @@ export function ProductDetail({
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     getProduct(id, controller.signal)
       .then((result) => {
-        if (active) setProduct(result);
+        if (!active) return;
+        setProduct(result);
+        track({ name: "product_view", productId: result.id });
       })
       .catch((e) => {
         if (!active) return;
@@ -88,13 +92,11 @@ export function ProductDetail({
               </div>
               <div>
                 <dt>Độ tuổi</dt>
-                <dd>
-                  {["PUPPY", "KITTEN"].includes(product.lifeStage)
-                    ? "Thú cưng con"
-                    : product.lifeStage === "ADULT"
-                      ? "Trưởng thành"
-                      : product.lifeStage}
-                </dd>
+                <dd>{label(LIFE_STAGES, product.lifeStage)}</dd>
+              </div>
+              <div>
+                <dt>Dành cho</dt>
+                <dd>{label(SPECIES, product.species)}</dd>
               </div>
             </dl>
             <p className="detail-description">{product.description}</p>
