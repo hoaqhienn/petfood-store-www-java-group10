@@ -691,6 +691,55 @@
       "name": "4. Checkout COD & đơn của tôi",
       "item": [
         {
+          "name": "Cho hàng vào giỏ để đặt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cart/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"expectedRevision\": {{cartRevision}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Nhóm 2 đã xóa hết giỏ để minh họa DELETE; thêm lại một món để checkout có hàng."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Thành công (2xx)', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const body = pm.response.json();",
+                  "if (body.cartToken !== undefined && body.cartToken !== null) pm.collectionVariables.set('cartToken', body.cartToken);",
+                  "if (body.revision !== undefined && body.revision !== null) pm.collectionVariables.set('cartRevision', body.revision);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Xem trước (báo giá)",
           "request": {
             "method": "POST",
@@ -1684,7 +1733,7 @@
                     }
                   ]
                 },
-                "description": "Mặc định lọc PENDING để các bước sau đổi trạng thái được. status: PENDING | CONFIRMED | SHIPPING | COMPLETED | CANCELLED. Ngày dạng YYYY-MM-DD (giờ Việt Nam)."
+                "description": "Lấy đơn PENDING đầu tiên cho các bước sau. Đơn của khách ở nhóm 4 đã bị hủy, nên cần một đơn PENDING khác (ví dụ seed demo `db/demo` trên cơ sở dữ liệu mới); nếu không có, ba request sau tự bỏ qua."
               },
               "response": [],
               "event": [
@@ -1695,6 +1744,7 @@
                     "exec": [
                       "pm.test('Thành công (2xx)', () => pm.expect(pm.response.code).to.be.within(200, 299));",
                       "const body = pm.response.json();",
+                      "pm.collectionVariables.set('adminOrderId', '');",
                       "if ((body.items[0] || {order: {}}).order.id !== undefined && (body.items[0] || {order: {}}).order.id !== null) pm.collectionVariables.set('adminOrderId', (body.items[0] || {order: {}}).order.id);"
                     ]
                   }
@@ -1718,10 +1768,20 @@
                     "orders",
                     "{{adminOrderId}}"
                   ]
-                }
+                },
+                "description": "Tự bỏ qua khi `Tìm đơn` không thấy đơn PENDING nào."
               },
               "response": [],
               "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get('adminOrderId')) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
                 {
                   "listen": "test",
                   "script": {
@@ -1769,10 +1829,19 @@
                     }
                   }
                 },
-                "description": "PENDING→CONFIRMED/CANCELLED, CONFIRMED→SHIPPING/CANCELLED, SHIPPING→COMPLETED (cần codReceived: true). Hủy cần reason."
+                "description": "PENDING→CONFIRMED/CANCELLED, CONFIRMED→SHIPPING/CANCELLED, SHIPPING→COMPLETED (cần codReceived: true). Hủy cần reason.\n\nTự bỏ qua khi `Tìm đơn` không thấy đơn PENDING nào."
               },
               "response": [],
               "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get('adminOrderId')) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
                 {
                   "listen": "test",
                   "script": {
@@ -1819,10 +1888,20 @@
                       "language": "json"
                     }
                   }
-                }
+                },
+                "description": "Tự bỏ qua khi `Tìm đơn` không thấy đơn PENDING nào."
               },
               "response": [],
               "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.collectionVariables.get('adminOrderId')) pm.execution.skipRequest();"
+                    ]
+                  }
+                },
                 {
                   "listen": "test",
                   "script": {
@@ -2111,6 +2190,41 @@
               ]
             },
             {
+              "name": "Chi tiết danh mục",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/categories/{{adminCategoryId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "categories",
+                    "{{adminCategoryId}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Đúng bản ghi vừa tạo', () => pm.expect(body.id).to.eql(pm.collectionVariables.get('adminCategoryId')));",
+                      "if (body.version !== undefined && body.version !== null) pm.collectionVariables.set('adminCategoryVersion', body.version);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "Sửa / ẩn danh mục",
               "request": {
                 "method": "PATCH",
@@ -2248,6 +2362,41 @@
                       "pm.test('201', () => pm.response.to.have.status(201));",
                       "const body = pm.response.json();",
                       "if (body.id !== undefined && body.id !== null) pm.collectionVariables.set('adminProductId', body.id);",
+                      "if (body.version !== undefined && body.version !== null) pm.collectionVariables.set('adminProductVersion', body.version);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Chi tiết sản phẩm (admin)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/products/{{adminProductId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "products",
+                    "{{adminProductId}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Đúng bản ghi vừa tạo', () => pm.expect(body.id).to.eql(pm.collectionVariables.get('adminProductId')));",
                       "if (body.version !== undefined && body.version !== null) pm.collectionVariables.set('adminProductVersion', body.version);"
                     ]
                   }

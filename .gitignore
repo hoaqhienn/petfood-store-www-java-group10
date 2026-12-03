@@ -17,3 +17,6 @@ Thumbs.db
 *.p12
 *.jks
 
+
+# Postman copies with filled-in passwords
+*.local.postman_collection.json
