@@ -18,4 +18,9 @@ public record ApiError(String code, String message, List<Map<String, String>> fi
         return ResponseEntity.status(status)
                 .body(new ApiError(code, message, fieldErrors, UUID.randomUUID().toString()));
     }
+
+    /** The body alone, for callers that build the response themselves. */
+    public static ApiError body(String code, String message) {
+        return new ApiError(code, message, List.of(), UUID.randomUUID().toString());
+    }
 }

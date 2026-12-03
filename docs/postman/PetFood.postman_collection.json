@@ -935,7 +935,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancel",
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancellation",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -944,7 +944,7 @@
                 "v1",
                 "orders",
                 "{{orderId}}",
-                "cancel"
+                "cancellation"
               ]
             },
             "body": {
@@ -2471,7 +2471,7 @@
                 "method": "POST",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/v1/admin/notifications/{{notificationId}}/retry",
+                  "raw": "{{baseUrl}}/api/v1/admin/notifications/{{notificationId}}/retries",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2481,7 +2481,7 @@
                     "admin",
                     "notifications",
                     "{{notificationId}}",
-                    "retry"
+                    "retries"
                   ]
                 },
                 "description": "Tự bỏ qua khi không có email FAILED nào."

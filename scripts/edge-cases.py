@@ -42,6 +42,7 @@ class Client:
     def __init__(self):
         self.http = build_opener(HTTPCookieProcessor(CookieJar()))
         self.csrf = {}
+        self.headers = {}  # header của response gần nhất (Location, Allow...)
 
     def call(self, method, path, body=None, headers=None, raw=None, csrf=True):
         data = raw.encode() if raw is not None else (None if body is None else json.dumps(body).encode())
@@ -52,9 +53,9 @@ class Client:
         req = Request(BASE + "/api/v1" + path, data=data, headers=h, method=method)
         try:
             with self.http.open(req, timeout=30) as res:
-                status, text = res.status, res.read().decode("utf-8", "replace")
+                status, text, self.headers = res.status, res.read().decode("utf-8", "replace"), res.headers
         except HTTPError as e:
-            status, text = e.code, e.read().decode("utf-8", "replace")
+            status, text, self.headers = e.code, e.read().decode("utf-8", "replace"), e.headers
         try:
             payload = json.loads(text) if text else None
         except ValueError:
@@ -257,6 +258,7 @@ def main():
     key = str(uuid.uuid4())
     s, order = cust.call("POST", "/orders", order_body, {"Idempotency-Key": key})
     check("Đặt đơn COD hợp lệ", (s, order), 201, pred=lambda p: p["status"] == "PENDING" and p.get("paymentStatus", "UNPAID") == "UNPAID")
+    check("Đơn mới có Location /orders/{id}", (s, order), 201, pred=lambda p: cust.headers.get("Location") == "/api/v1/orders/" + p["id"])
     check("Gửi lại cùng key trả lại đơn cũ", cust.call("POST", "/orders", order_body, {"Idempotency-Key": key}), 200, pred=lambda p: p["id"] == order["id"])
     diff = json.loads(json.dumps(order_body))
     diff["recipient"]["address"] = "Địa chỉ khác"
@@ -278,12 +280,12 @@ def main():
     _, demo_orders = admin.call("GET", "/admin/orders?size=100")
     foreign = next(o["order"] for o in items(demo_orders) if o["customerEmail"] != email)
     check("Đơn của người khác trả 404", cust.call("GET", f"/orders/{foreign['id']}"), 404)
-    check("Hủy đơn người khác trả 404", cust.call("POST", f"/orders/{foreign['id']}/cancel", {"reason": "x", "version": foreign["version"]}), 404)
-    check("Hủy thiếu lý do", cust.call("POST", f"/orders/{order['id']}/cancel", {"reason": "", "version": order["version"]}), BAD)
-    check("Hủy version cũ", cust.call("POST", f"/orders/{order['id']}/cancel", {"reason": "Đổi ý", "version": order["version"] + 5}), 409)
-    s, cancelled = cust.call("POST", f"/orders/{order['id']}/cancel", {"reason": "Đổi ý", "version": order["version"]})
+    check("Hủy đơn người khác trả 404", cust.call("POST", f"/orders/{foreign['id']}/cancellation", {"reason": "x", "version": foreign["version"]}), 404)
+    check("Hủy thiếu lý do", cust.call("POST", f"/orders/{order['id']}/cancellation", {"reason": "", "version": order["version"]}), BAD)
+    check("Hủy version cũ", cust.call("POST", f"/orders/{order['id']}/cancellation", {"reason": "Đổi ý", "version": order["version"] + 5}), 409)
+    s, cancelled = cust.call("POST", f"/orders/{order['id']}/cancellation", {"reason": "Đổi ý", "version": order["version"]})
     check("Hủy đơn PENDING", (s, cancelled), 200, pred=lambda p: p["status"] == "CANCELLED")
-    check("Hủy lần hai", cust.call("POST", f"/orders/{order['id']}/cancel", {"reason": "Đổi ý", "version": cancelled["version"]}), 409)
+    check("Hủy lần hai", cust.call("POST", f"/orders/{order['id']}/cancellation", {"reason": "Đổi ý", "version": cancelled["version"]}), 409)
     check("Hoàn tồn đúng một lần", admin.call("GET", f"/admin/products/{p2['id']}"), 200,
           pred=lambda p: p["availableStock"] == p2["availableStock"])
 
@@ -392,7 +394,7 @@ def main():
     _, o4 = admin.call("POST", f"/admin/orders/{oid}/transitions", {"toStatus": "CONFIRMED", "reason": "Gọi xác nhận", "version": ver, "codReceived": False})
     _, o5 = admin.call("POST", f"/admin/orders/{oid}/transitions", {"toStatus": "SHIPPING", "reason": "Bàn giao", "version": o4["version"], "codReceived": False})
     check("Sửa số lượng khi SHIPPING", admin.call("PATCH", f"/admin/orders/{oid}/items/{p1['id']}", {"quantity": 2, "reason": "x", "version": o5["version"]}), 409)
-    check("Khách hủy đơn đang giao", cust.call("POST", f"/orders/{oid}/cancel", {"reason": "x", "version": o5["version"]}), 409)
+    check("Khách hủy đơn đang giao", cust.call("POST", f"/orders/{oid}/cancellation", {"reason": "x", "version": o5["version"]}), 409)
     check("Hoàn thành khi chưa thu COD", admin.call("POST", f"/admin/orders/{oid}/transitions", {"toStatus": "COMPLETED", "reason": "Giao", "version": o5["version"], "codReceived": False}), {409, 422})
     s, o6 = admin.call("POST", f"/admin/orders/{oid}/transitions", {"toStatus": "COMPLETED", "reason": "Giao xong", "version": o5["version"], "codReceived": True})
     check("Hoàn thành, đánh dấu PAID", (s, o6), 200, pred=lambda p: p["status"] == "COMPLETED" and p["paymentStatus"] == "PAID")
@@ -404,8 +406,8 @@ def main():
     check("Lọc status sai", admin.call("GET", "/admin/notifications?status=DONE"), 400)
     _, sent = admin.call("GET", "/admin/notifications?status=SENT&size=1")
     if items(sent):
-        check("Gửi lại email không ở FAILED", admin.call("POST", f"/admin/notifications/{items(sent)[0]['id']}/retry"), 409, "NOTIFICATION_NOT_FAILED")
-    check("Gửi lại email không tồn tại", admin.call("POST", f"/admin/notifications/{missing_id}/retry"), 404)
+        check("Gửi lại email không ở FAILED", admin.call("POST", f"/admin/notifications/{items(sent)[0]['id']}/retries"), 409, "NOTIFICATION_NOT_FAILED")
+    check("Gửi lại email không tồn tại", admin.call("POST", f"/admin/notifications/{missing_id}/retries"), 404)
 
     # ---------------- F11 Thú cưng ----------------
     group("F11 Hồ sơ thú cưng")
@@ -458,6 +460,31 @@ def main():
     check("Analytics khoảng ngày > 366", admin.call("GET", "/admin/analytics?dateFrom=2024-01-01&dateTo=2026-12-01"), 400)
     check("Analytics ngày sai định dạng", admin.call("GET", "/admin/analytics?dateFrom=abc"), 400)
     check("Analytics hợp lệ", admin.call("GET", "/admin/analytics?includeDemo=true"), 200)
+
+    # ---------------- Chuẩn REST ----------------
+    group("Chuẩn REST (URI, phương thức, mã trạng thái)")
+    check("URI không tồn tại (khách) trả 404", guest.call("GET", "/khong-ton-tai"), 404, "NOT_FOUND")
+    check("URI không tồn tại (đã đăng nhập) trả 404", cust.call("GET", "/khong-ton-tai"), 404, "NOT_FOUND")
+    check("Sai phương thức trên tài nguyên công khai trả 405", guest.call("PUT", "/products/" + p1["id"], {}), 405, "METHOD_NOT_ALLOWED")
+    check("405 có header Allow", (200, None), 200, pred=lambda _: "GET" in (guest.headers.get("Allow") or ""))
+    check("Sai phương thức trên tài nguyên admin trả 405", admin.call("POST", "/admin/users", {}), 405, "METHOD_NOT_ALLOWED")
+    check("Body không phải JSON trả 415", guest.call("POST", "/cart/items", raw="x", headers={"Content-Type": "text/plain"}), 415, "UNSUPPORTED_MEDIA_TYPE")
+    check("Accept không nhận JSON trả 406", guest.call("GET", "/products/" + p1["id"], headers={"Accept": "application/xml"}), 406)
+    check("Thiếu CSRF trả mã CSRF_INVALID", guest.call("POST", "/cart/items", {"productId": p1["id"], "quantity": 1}, csrf=False), 403, "CSRF_INVALID")
+    check("Khách gọi API admin vẫn trả 401", guest.call("GET", "/admin/users"), 401, "AUTH_REQUIRED")
+    check("Khách hàng gọi API admin trả 403", cust.call("GET", "/admin/users"), 403)
+    s, rest_pet = cust.call("POST", "/me/pets", {"name": "Rest", "species": "DOG"})
+    check("Tạo thú cưng trả 201 kèm Location", (s, rest_pet), 201,
+          pred=lambda p: cust.headers.get("Location") == "/api/v1/me/pets/" + p["id"])
+    check("Location trỏ đúng tài nguyên", cust.call("GET", "/me/pets/" + rest_pet["id"]), 200, pred=lambda p: p["name"] == "Rest")
+    check("Xóa thú cưng trả 204", cust.call("DELETE", "/me/pets/" + rest_pet["id"]), 204)
+    check("Đọc lại sau khi xóa trả 404", cust.call("GET", "/me/pets/" + rest_pet["id"]), 404)
+    slug = "rest-" + tag
+    s, rest_cat = admin.call("POST", "/admin/categories", {"name": "REST " + tag, "slug": slug, "status": "INACTIVE"})
+    check("Tạo danh mục trả 201 kèm Location", (s, rest_cat), 201,
+          pred=lambda p: admin.headers.get("Location") == "/api/v1/admin/categories/" + p["id"])
+    check("Xóa danh mục trống trả 204", admin.call("DELETE", "/admin/categories/" + rest_cat["id"]), 204)
+    check("Hủy đơn bằng URI động từ cũ trả 404", cust.call("POST", f"/orders/{missing_id}/cancel", {"reason": "x", "version": 0}), {404, 405})
 
     # ---------------- Kết quả ----------------
     fails = [r for r in RESULTS if not r[2]]

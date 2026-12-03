@@ -121,7 +121,7 @@ export function OrderDetailPage({ id }: { id: string }) {
     setBusy(true);
     setError("");
     try {
-      await api.post("/orders/" + order.id + "/cancel", { reason: reason.trim(), version: order.version });
+      await api.post("/orders/" + order.id + "/cancellation", { reason: reason.trim(), version: order.version });
       setNotice("Đã hủy đơn. Số lượng sản phẩm đã được hoàn lại kho.");
       setCancelling(false);
       load();

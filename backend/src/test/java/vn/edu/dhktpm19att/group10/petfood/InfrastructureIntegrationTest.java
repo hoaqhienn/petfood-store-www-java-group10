@@ -163,12 +163,12 @@ class InfrastructureIntegrationTest {
         mvc.perform(get("/api/v1/cart").cookie(rotated))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
         String cancellation = "{\"reason\":\"Changed my mind\",\"version\":0}";
-        mvc.perform(post("/api/v1/orders/{id}/cancel", orderId).cookie(rotated)
+        mvc.perform(post("/api/v1/orders/{id}/cancellation", orderId).cookie(rotated)
                         .header(header, freshCsrf.get("token").asText())
                         .contentType(MediaType.APPLICATION_JSON).content(cancellation))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"))
                 .andExpect(jsonPath("$.version").value(1));
-        mvc.perform(post("/api/v1/orders/{id}/cancel", orderId).cookie(rotated)
+        mvc.perform(post("/api/v1/orders/{id}/cancellation", orderId).cookie(rotated)
                         .header(header, freshCsrf.get("token").asText())
                         .contentType(MediaType.APPLICATION_JSON).content(cancellation))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));

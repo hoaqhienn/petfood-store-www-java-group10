@@ -1,10 +1,10 @@
 package vn.edu.dhktpm19att.group10.petfood.pet;
 
+import java.net.URI;
 import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.dao.DataAccessException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
@@ -34,7 +34,8 @@ class PetProfileController {
 
     @PostMapping
     ResponseEntity<PetResponse> create(Authentication auth, @RequestBody JsonNode body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(pets.create(auth, body));
+        var pet = pets.create(auth, body);
+        return ResponseEntity.created(URI.create("/api/v1/me/pets/" + pet.id())).body(pet);
     }
 
     @PatchMapping("/{id}")
