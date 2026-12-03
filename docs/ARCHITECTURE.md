@@ -37,10 +37,34 @@ Phân tầng trong backend:
 
 - **Controller** (`*Controller`): chỉ ánh xạ HTTP, kiểm tra định dạng đầu vào (`@Valid`) và gọi service. Không truy cập JdbcTemplate/Redis.
 - **Service** (`*Service`): quy tắc nghiệp vụ, kiểm tra quyền (`AccountAccess`), `@Transactional`. Lỗi nghiệp vụ ném `common.ApiException(status, code, message)`; `ApiExceptionHandler` chuyển thành `{code, message, fieldErrors, traceId}`.
-- **Repository** (`*Repository`, `@Repository`): toàn bộ SQL (JdbcTemplate) và truy cập Redis; không chứa quy tắc nghiệp vụ.
+- **Repository** (`*Repository`): truy cập dữ liệu — Spring Data JPA cho CRUD đơn giản, JdbcTemplate cho SQL phức tạp, cùng truy cập Redis; không chứa quy tắc nghiệp vụ.
 - **DTO** (`*Dtos`, ví dụ `AccountDtos.AccountResponse`, `CatalogDtos.ProductResponse`): service chuyển bản ghi của repository thành DTO trước khi trả cho controller, nên response không bao giờ chứa trực tiếp dòng dữ liệu (password hash, email đầy đủ của người nhận, owner id…). Danh sách phân trang dùng chung `common.PageResponse<T>`.
 
 Spring Security hiện chỉ public GET `/api/v1/info` và `/actuator/health`; mọi route API khác bị từ chối. Chưa có tài khoản admin mặc định, chưa có login. Khi triển khai xác thực: thêm password encoder, Session authentication, CSRF token flow cho React và kiểm tra role ở backend. Không tắt CSRF để giải quyết lỗi tích hợp. Trang `/admin` hiện chỉ là trang giữ chỗ công khai, không phải lớp bảo vệ dữ liệu.
+
+## Entity JPA và quan hệ
+
+Schema vẫn do Flyway quản lý; Hibernate chỉ kiểm tra khớp (`ddl-auto: validate`), không tự tạo bảng. Các entity ánh xạ mọi bảng nghiệp vụ:
+
+| Entity (bảng) | Quan hệ | Ghi chú |
+|---|---|---|
+| `UserAccount` (user_account) | — | `@Version`; email/role không cập nhật qua JPA |
+| `Category` (category) | — | slug unique, `@Version` |
+| `Product` (product) | `@ManyToOne(LAZY)` → Category | `@Version`, `contentVersion` tăng khi đổi nội dung |
+| `PetProfile` (pet_profile) | `@ManyToOne(LAZY)` → UserAccount (owner) | FK `ON DELETE CASCADE` |
+| `CustomerOrder` (customer_order) | `@ManyToOne` → UserAccount; `@OneToMany(mappedBy)` items, history | aggregate gốc của đơn hàng |
+| `OrderItem` (order_item) | khóa ghép `@EmbeddedId(orderId, productId)` + `@MapsId` → Order, Product | snapshot tên/SKU/giá |
+| `OrderHistory` (order_history) | `@ManyToOne` → Order, actor (UserAccount) | actor `ON DELETE SET NULL` |
+| `CheckoutRequest` (checkout_request) | khóa `(customerId, idempotencyKey)`, `@OneToOne` → Order | chống đặt trùng |
+| `InventoryMovement` (inventory_movement) | `@ManyToOne` → Product, Order, actor | product/actor `SET NULL` để giữ lịch sử |
+| `NotificationOutbox` (notification_outbox) | không quan hệ | `aggregateId` là số, bản ghi còn sau khi xóa tài khoản |
+
+Nguyên tắc: giữa các aggregate khác nhau chỉ dùng `@ManyToOne` một chiều, mặc định `LAZY`, để không tải dây chuyền; quan hệ hai chiều `@OneToMany` chỉ trong aggregate Order (items, history). Không dùng `cascade` JPA thay cho FK — hành vi xóa do FK trong migration quyết định, `@OnDelete` chỉ để ghi lại. Danh sách sản phẩm admin dùng `@EntityGraph(category)` và đếm theo nhóm (`GROUP BY`) để tránh N+1.
+
+**JPA hay JdbcTemplate:**
+
+- Spring Data JPA: CRUD hồ sơ thú cưng, quản trị người dùng, quản trị danh mục/sản phẩm (kèm ghi `inventory_movement` khi chỉnh tồn). Khóa `PESSIMISTIC_WRITE` theo cùng thứ tự với checkout (category tăng dần → product), sau đó so `version` client gửi; `OptimisticLockingFailureException` trả 409.
+- JdbcTemplate: checkout, sửa/hủy đơn, giữ/hoàn tồn kho, danh mục công khai (tìm kiếm, lọc), đăng ký/đăng nhập, outbox email, thống kê và tracking. Các luồng này cần câu SQL tối ưu (`UPDATE ... WHERE available_stock >= ?`, `FOR UPDATE` nhiều dòng, tổng hợp) nên giữ SQL tường minh. Hai cách dùng chung một transaction (`JpaTransactionManager`).
 
 ## Redis và Session
 

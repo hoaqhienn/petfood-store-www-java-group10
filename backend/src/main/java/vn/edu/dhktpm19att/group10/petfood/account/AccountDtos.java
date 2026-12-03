@@ -3,7 +3,6 @@ package vn.edu.dhktpm19att.group10.petfood.account;
 import java.time.Instant;
 
 import vn.edu.dhktpm19att.group10.petfood.account.AccountRepository.Account;
-import vn.edu.dhktpm19att.group10.petfood.account.AccountRepository.User;
 import vn.edu.dhktpm19att.group10.petfood.account.NotificationRepository.Notification;
 
 /** Response bodies of the account module. Repository rows never leave the service layer. */
@@ -22,9 +21,9 @@ final class AccountDtos {
     /** The admin view of an account, with how many orders it has. */
     record UserResponse(String id, String email, String displayName, String phone, String role, String status,
             Instant createdAt, long version, long orderCount) {
-        static UserResponse from(User user) {
-            return new UserResponse(user.id(), user.email(), user.displayName(), user.phone(), user.role(),
-                    user.status(), user.createdAt(), user.version(), user.orderCount());
+        static UserResponse from(UserAccount user, long orderCount) {
+            return new UserResponse(user.getId().toString(), user.getEmail(), user.getDisplayName(), user.getPhone(),
+                    user.getRole(), user.getStatus(), user.getCreatedAt(), user.getVersion(), orderCount);
         }
     }
 

@@ -11,9 +11,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.dhktpm19att.group10.petfood.account.AccountAccess;
+import vn.edu.dhktpm19att.group10.petfood.account.UserAccountRepository;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiException;
 import vn.edu.dhktpm19att.group10.petfood.pet.PetDtos.PetResponse;
-import vn.edu.dhktpm19att.group10.petfood.pet.PetRepository.Pet;
+import vn.edu.dhktpm19att.group10.petfood.pet.PetProfile.Values;
 
 /**
  * Pet profiles owned by the signed-in customer (F11, BR21, UC18). The owner always comes from the Session,
@@ -29,18 +30,20 @@ class PetProfileService {
     private static final String LOCKED = "Tài khoản không thể quản lý hồ sơ thú cưng.";
 
     private final AccountAccess access;
-    private final PetRepository pets;
+    private final PetProfileRepository pets;
+    private final UserAccountRepository users;
 
-    PetProfileService(AccountAccess access, PetRepository pets) {
+    PetProfileService(AccountAccess access, PetProfileRepository pets, UserAccountRepository users) {
         this.access = access;
         this.pets = pets;
+        this.users = users;
     }
 
     // Reads check the account is still ACTIVE; writes also lock the account row (read-only transactions cannot).
 
     @Transactional(readOnly = true)
     public List<PetResponse> list(Authentication auth) {
-        return pets.findByOwner(access.requireActiveBuyer(auth, LOCKED)).stream().map(PetResponse::from).toList();
+        return pets.findByOwnerIdOrderById(access.requireActiveBuyer(auth, LOCKED)).stream().map(PetResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -55,10 +58,11 @@ class PetProfileService {
         if (body.has("version")) throw invalid("Không gửi version khi tạo mới.");
         var values = values(body, null);
         // The owner row is locked FOR UPDATE, so concurrent creates cannot pass the limit together.
-        if (pets.countByOwner(owner) >= MAX_PETS) {
+        if (pets.countByOwnerId(owner) >= MAX_PETS) {
             throw new ApiException(422, "PET_LIMIT", "Mỗi tài khoản lưu tối đa " + MAX_PETS + " thú cưng.");
         }
-        return find(owner, pets.insert(owner, values));
+        // Flush so the response carries the generated id and created_at.
+        return PetResponse.from(pets.saveAndFlush(new PetProfile(users.getReferenceById(owner), values)));
     }
 
     @Transactional
@@ -70,22 +74,23 @@ class PetProfileService {
         if (version == null || !version.isIntegralNumber() || !version.canConvertToLong() || version.longValue() < 0) {
             throw invalid("Thiếu version hợp lệ.");
         }
-        var current = pets.lock(owner, petId).orElseThrow(PetProfileService::missing);
-        if (current.version() != version.longValue()) {
+        var pet = pets.lockByIdAndOwnerId(petId, owner).orElseThrow(PetProfileService::missing);
+        if (pet.getVersion() != version.longValue()) {
             throw new ApiException(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi. Hãy tải lại.");
         }
-        pets.update(petId, values(body, current));
-        return find(owner, petId);
+        pet.apply(values(body, pet.values()));
+        // Flush so @Version is incremented before the response is built.
+        return PetResponse.from(pets.saveAndFlush(pet));
     }
 
     @Transactional
     public void delete(Authentication auth, String id) {
         long owner = access.lockActiveBuyer(auth, LOCKED);
-        if (!pets.delete(owner, petId(id))) throw missing();
+        if (pets.deleteByIdAndOwnerId(petId(id), owner) == 0) throw missing();
     }
 
     /** Builds the stored values, keeping the current ones for fields a PATCH does not send. */
-    private static Pet values(JsonNode body, Pet current) {
+    private static Values values(JsonNode body, Values current) {
         boolean create = current == null;
         String name = current == null ? null : current.name();
         if (create || body.has("name")) {
@@ -135,7 +140,7 @@ class PetProfileService {
                 throw invalid("Sở thích tối đa 500 ký tự.");
             }
         }
-        return new Pet(null, name, species, birthDate, age, weight, preferences, null, 0);
+        return new Values(name, species, birthDate, age, weight, preferences);
     }
 
     private static Integer optionalInt(JsonNode value, int min, int max, String label) {
@@ -157,7 +162,7 @@ class PetProfileService {
     }
 
     private PetResponse find(long owner, long id) {
-        return pets.find(owner, id).map(PetResponse::from).orElseThrow(PetProfileService::missing);
+        return pets.findByIdAndOwnerId(id, owner).map(PetResponse::from).orElseThrow(PetProfileService::missing);
     }
 
     private static long petId(String id) {

@@ -26,8 +26,9 @@ final class CatalogDtos {
 
     record AdminCategoryResponse(String id, String name, String slug, String status, long version,
             long productCount) {
-        static AdminCategoryResponse from(AdminCatalogRepository.Category c) {
-            return new AdminCategoryResponse(c.id(), c.name(), c.slug(), c.status(), c.version(), c.productCount());
+        static AdminCategoryResponse from(Category c, long productCount) {
+            return new AdminCategoryResponse(c.getId().toString(), c.getName(), c.getSlug(), c.getStatus(),
+                    c.getVersion(), productCount);
         }
     }
 
@@ -35,11 +36,12 @@ final class CatalogDtos {
             String lifeStage, String brand, int weightGrams, String price, int availableStock, String imageUrl,
             String status, long contentVersion, long version, String categoryId, String categoryName,
             String categoryStatus) {
-        static AdminProductResponse from(AdminCatalogRepository.Product p) {
-            return new AdminProductResponse(p.id(), p.sku(), p.name(), p.description(), p.species(),
-                    p.lifeStage(), p.brand(), p.weightGrams(), p.price(), p.availableStock(), p.imageUrl(),
-                    p.status(), p.contentVersion(), p.version(), p.categoryId(), p.categoryName(),
-                    p.categoryStatus());
+        static AdminProductResponse from(Product p) {
+            var category = p.getCategory();
+            return new AdminProductResponse(p.getId().toString(), p.getSku(), p.getName(), p.getDescription(),
+                    p.getSpecies(), p.getLifeStage(), p.getBrand(), p.getWeightGrams(), p.getPrice().toPlainString(),
+                    p.getAvailableStock(), p.getImageUrl(), p.getStatus(), p.getContentVersion(), p.getVersion(),
+                    category.getId().toString(), category.getName(), category.getStatus());
         }
     }
 }
