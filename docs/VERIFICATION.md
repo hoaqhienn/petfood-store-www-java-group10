@@ -29,7 +29,7 @@ Phần lớn test kiểm tra đường lỗi, không chỉ đường thành côn
 ## Đã chạy tại máy phát triển (03/12/2026)
 
 - `gradlew test`: 101 unit/slice test pass, không cần Docker.
-- `gradlew test -PintegrationTests`: 166 test pass (101 + 65 integration).
+- `gradlew test -PintegrationTests`: 169 test pass (101 + 68 integration, gồm `OpenApiIntegrationTest` cho `/v3/api-docs` và Swagger UI).
 - `scripts/edge-cases.py`: 222/222 pass trên stack Docker.
 - Frontend: `pnpm build` thành công, `pnpm test` 8/8.
 

@@ -93,6 +93,8 @@ Lần đầu mất vài phút để tải image và dependency. `--wait` chờ �
 | Trang quản trị | http://localhost:5173/admin |
 | Hộp thư Mailpit (email đăng ký, xác nhận đơn) | http://localhost:8025 |
 | API giới thiệu | http://localhost:8080/api/v1/info |
+| Tài liệu API (Swagger UI) | http://localhost:8080/swagger-ui.html |
+| OpenAPI JSON | http://localhost:8080/v3/api-docs |
 | Health check | http://localhost:8080/actuator/health |
 
 Thử nhanh: đăng ký tài khoản khách ở `/register`, thêm sản phẩm vào giỏ, đặt đơn COD, rồi xem email xác nhận trong Mailpit. Đăng nhập bằng tài khoản ADMIN trong `.env` để vào `/admin` xác nhận và giao đơn.
@@ -210,7 +212,7 @@ compose.yaml
 - [Quy tắc nghiệp vụ và quyết định cần review](docs/BUSINESS_RULES.md)
 - [Ràng buộc ứng dụng và kết quả rà soát](docs/CONSTRAINTS.md)
 - [Mô hình dữ liệu](docs/DOMAIN_MODEL.md)
-- [Hợp đồng API](docs/API_CONTRACT.md)
+- [Hợp đồng API](docs/API_CONTRACT.md); tài liệu OpenAPI sinh từ code ở http://localhost:8080/swagger-ui.html khi backend đang chạy
 - [Kịch bản nghiệm thu](docs/ACCEPTANCE.md)
 - [Lộ trình và phân công](docs/ROADMAP.md)
 - [Quy tắc làm việc nhóm](CONTRIBUTING.md)

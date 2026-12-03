@@ -1,6 +1,7 @@
 package vn.edu.dhktpm19att.group10.petfood.account;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -12,6 +13,7 @@ import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Admin user management (F08). */
+@Tag(name = "Quản trị: người dùng")
 @RestController
 @RequestMapping("/api/v1/admin/users")
 class AdminUserController {

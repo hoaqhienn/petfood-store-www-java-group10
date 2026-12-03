@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -13,6 +14,7 @@ import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 import vn.edu.dhktpm19att.group10.petfood.pet.PetDtos.PetResponse;
 
 /** Pet profiles of the signed-in customer (F11). Rules live in {@link PetProfileService}. */
+@Tag(name = "Hồ sơ thú cưng")
 @RestController
 @RequestMapping("/api/v1/me/pets")
 class PetProfileController {
