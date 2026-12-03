@@ -1,12 +1,22 @@
-# Kiểm chứng bộ khung
+# Kiểm chứng
 
-## Đã chạy tại máy phát triển
+## Chiến lược kiểm thử backend
 
-- `gradlew.bat --no-daemon test bootJar`: thành công; 3 kiểm thử API/security pass.
-- `pnpm build`: TypeScript và Vite build thành công.
-- `docker compose --profile app config --quiet`: cấu hình hợp lệ.
-- Dev server trả HTTP 200; kiểm tra trang giới thiệu và điều hướng `/admin` trong trình duyệt.
-- Kiểm tra trạng thái API chưa sẵn sàng: frontend vẫn hiển thị nội dung và hướng dẫn, không trắng trang.
+| Loại | Công cụ | Phạm vi | Cần DB/Redis |
+|---|---|---|---|
+| Unit test Service | JUnit 5 + Mockito (`*ServiceTest`) | Quy tắc nghiệp vụ, repository được mock: đăng ký/đăng nhập, quản trị tài khoản, giỏ hàng, hồ sơ thú cưng, hủy/chuyển trạng thái/sửa số lượng đơn | Không |
+| Test lát cắt Controller | `@WebMvcTest` + `@MockitoBean` + Spring Security test (`*ControllerTest`) | Route, phân quyền 401/403, CSRF, validation 400/415/422, mã trạng thái 201/204 + `Location`, ánh xạ `ApiException` sang body lỗi | Không |
+| Integration test | `@SpringBootTest` + MockMvc, `@Tag("integration")` (`*IntegrationTest`) | Mọi endpoint xuyên Controller → Service → PostgreSQL/Redis: Flyway, khóa tồn kho đồng thời, Session, JPA | Có |
+| Kiểm thử biên HTTP | `scripts/edge-cases.py` | 222 trường hợp trên stack Docker đang chạy | Có (stack) |
+
+`gradlew test` chạy hai loại đầu; `gradlew test -PintegrationTests` chạy tất cả. CI chạy với `-PintegrationTests`.
+
+## Đã chạy tại máy phát triển (03/12/2026)
+
+- `gradlew test`: 52 unit/slice test pass, không cần Docker.
+- `gradlew test -PintegrationTests`: 117 test pass (52 + 65 integration).
+- `scripts/edge-cases.py`: 222/222 pass trên stack Docker.
+- Frontend: `pnpm build` thành công, `pnpm test` 8/8.
 
 ## Kiểm chứng qua CI
 
@@ -20,5 +30,4 @@ Workflow `.github/workflows/ci.yml` có ba job:
 
 ## Giới hạn
 
-Môi trường thao tác local hiện không truy cập được Docker Engine, nên chưa xác nhận runtime full stack trên chính máy Windows này. Chưa có kiểm thử gửi email thật, AI hoặc nghiệp vụ mua hàng vì các chức năng đó chưa được triển khai.
-
+Chưa có kiểm thử gửi email qua SMTP thật hoặc gọi API AI thật; client AI được mock trong test (cả khi bật lẫn khi tắt).

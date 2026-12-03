@@ -70,7 +70,7 @@ Frontend được build thành static files, Nginx proxy API sang `backend:8080`
 ## 4. Kiểm thử
 
 ```powershell
-# Không cần PostgreSQL/Redis cho các kiểm thử API slice
+# Unit test Service (Mockito) và test lát cắt Controller (@WebMvcTest): không cần PostgreSQL/Redis
 cd backend
 .\gradlew.bat test bootJar
 
@@ -81,7 +81,7 @@ cd ../frontend
 pnpm build
 ```
 
-`-PintegrationTests` bổ sung kiểm tra Flyway/pgvector và Session đọc/ghi Redis. CI dùng PostgreSQL/Redis riêng, không kết nối máy cá nhân. `--rerun-tasks` bảo đảm không bỏ qua test do Gradle coi đầu ra trước đó còn mới.
+`-PintegrationTests` chạy thêm các test gắn `@Tag("integration")`: `@SpringBootTest` gọi API qua MockMvc xuyên Controller → Service → PostgreSQL/Redis (Flyway, khóa tồn kho, Session...). Chiến lược test xem `docs/VERIFICATION.md`. CI dùng PostgreSQL/Redis riêng, không kết nối máy cá nhân. `--rerun-tasks` bảo đảm không bỏ qua test do Gradle coi đầu ra trước đó còn mới.
 
 ## 5. Email local và email thật
 
