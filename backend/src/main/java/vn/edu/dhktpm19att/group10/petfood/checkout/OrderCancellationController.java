@@ -19,7 +19,8 @@ class OrderCancellationController {
         this.commands = commands;
     }
 
-    @PostMapping("/{id}/cancel")
+    /** Creates the cancellation of a PENDING order (the order resource itself is not deleted). */
+    @PostMapping("/{id}/cancellation")
     Cancellation cancel(Authentication authentication, @PathVariable String id,
             @Valid @RequestBody CancelRequest request) {
         return commands.cancelByCustomer(authentication, id, request);

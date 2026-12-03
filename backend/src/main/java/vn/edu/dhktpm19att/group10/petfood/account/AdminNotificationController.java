@@ -1,6 +1,7 @@
 package vn.edu.dhktpm19att.group10.petfood.account;
 
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +27,9 @@ class AdminNotificationController {
         return notifications.list(auth, status, type, page, size);
     }
 
-    @PostMapping("/{id}/retry")
+    /** Queues another send; the worker delivers it later, so the answer is 202 Accepted. */
+    @PostMapping("/{id}/retries")
+    @ResponseStatus(HttpStatus.ACCEPTED)
     NotificationResponse retry(Authentication auth, @PathVariable String id) {
         return notifications.retry(auth, id);
     }

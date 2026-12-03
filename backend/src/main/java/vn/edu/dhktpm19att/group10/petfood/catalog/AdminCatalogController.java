@@ -1,9 +1,10 @@
 package vn.edu.dhktpm19att.group10.petfood.catalog;
 
+import java.net.URI;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.Authentication;
@@ -38,7 +39,8 @@ class AdminCatalogController {
 
     @PostMapping("/categories")
     ResponseEntity<AdminCategoryResponse> createCategory(Authentication auth, @RequestBody JsonNode body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(catalog.createCategory(auth, body));
+        var category = catalog.createCategory(auth, body);
+        return ResponseEntity.created(URI.create("/api/v1/admin/categories/" + category.id())).body(category);
     }
 
     @PatchMapping("/categories/{id}")
@@ -66,7 +68,8 @@ class AdminCatalogController {
 
     @PostMapping("/products")
     ResponseEntity<AdminProductResponse> createProduct(Authentication auth, @RequestBody JsonNode body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(catalog.createProduct(auth, body));
+        var product = catalog.createProduct(auth, body);
+        return ResponseEntity.created(URI.create("/api/v1/admin/products/" + product.id())).body(product);
     }
 
     @PatchMapping("/products/{id}")

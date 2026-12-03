@@ -34,7 +34,7 @@ export function AdminNotifications() {
 
   async function retry(item: Notification) {
     try {
-      await api.post("/admin/notifications/" + item.id + "/retry");
+      await api.post("/admin/notifications/" + item.id + "/retries");
       setNotice("Đã đưa email vào hàng chờ gửi lại. Không tạo lại đơn hay tài khoản.");
       setReload((n) => n + 1);
     } catch (e) {

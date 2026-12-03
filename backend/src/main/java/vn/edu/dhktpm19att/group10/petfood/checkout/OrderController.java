@@ -1,5 +1,7 @@
 package vn.edu.dhktpm19att.group10.petfood.checkout;
 
+import java.net.URI;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -34,7 +36,9 @@ class OrderController {
         // Spring Session may also fail when persisting the session at the end of the request.
         RedisSessionFailureFilter.preserveOrderResponse(request, status, result.order());
         checkout.afterPlaced(result, body, authentication, session);
-        return ResponseEntity.status(status).body(result.order());
+        // A replay returns the first order with 200; only a new order is "created".
+        return result.replay() ? ResponseEntity.ok(result.order())
+                : ResponseEntity.created(URI.create("/api/v1/orders/" + result.order().id())).body(result.order());
     }
 
     @ExceptionHandler(DuplicateKeyException.class)

@@ -1,5 +1,6 @@
 package vn.edu.dhktpm19att.group10.petfood.account;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
@@ -10,7 +11,6 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.dao.DataAccessException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -45,7 +45,8 @@ class AccountController {
     @PostMapping("/auth/register")
     ResponseEntity<?> register(@Valid @RequestBody Registration request) {
         var account = accounts.register(request.email(), request.displayName(), request.password());
-        return ResponseEntity.status(HttpStatus.CREATED)
+        // The new account is the caller's own profile, served at /me once signed in.
+        return ResponseEntity.created(URI.create("/api/v1/me"))
                 .body(Map.of("user", account, "emailStatus", "PENDING"));
     }
 

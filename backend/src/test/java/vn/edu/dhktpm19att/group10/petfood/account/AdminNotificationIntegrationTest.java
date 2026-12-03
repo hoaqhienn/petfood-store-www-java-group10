@@ -88,12 +88,12 @@ class AdminNotificationIntegrationTest {
                 .andExpect(jsonPath("$.items[0].recipient").value("m***@example.test"))
                 .andExpect(jsonPath("$.items[0].orderCode").value("PF-" + order))
                 .andExpect(jsonPath("$.items[0].attempts").value(3));
-        mvc.perform(post("/api/v1/admin/notifications/{id}/retry", mail).with(admin()))
+        mvc.perform(post("/api/v1/admin/notifications/{id}/retries", mail).with(admin()))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/admin/notifications/{id}/retry", mail).with(admin()).with(csrf()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING"))
+        mvc.perform(post("/api/v1/admin/notifications/{id}/retries", mail).with(admin()).with(csrf()))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.attempts").value(0));
-        mvc.perform(post("/api/v1/admin/notifications/{id}/retry", mail).with(admin()).with(csrf()))
+        mvc.perform(post("/api/v1/admin/notifications/{id}/retries", mail).with(admin()).with(csrf()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOTIFICATION_NOT_FAILED"));
 
         reset(smtp);
@@ -113,7 +113,7 @@ class AdminNotificationIntegrationTest {
     void onlyActiveAdminsSeeNotifications() throws Exception {
         mvc.perform(get("/api/v1/admin/notifications").with(user(Long.toString(customer)).roles("CUSTOMER")))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/admin/notifications/{id}/retry", UUID.randomUUID()).with(admin()).with(csrf()))
+        mvc.perform(post("/api/v1/admin/notifications/{id}/retries", UUID.randomUUID()).with(admin()).with(csrf()))
                 .andExpect(status().isNotFound());
         jdbc.update("UPDATE user_account SET status = 'LOCKED' WHERE id = ?", adminId);
         mvc.perform(get("/api/v1/admin/notifications").with(admin()))
