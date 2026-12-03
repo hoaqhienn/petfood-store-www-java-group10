@@ -69,6 +69,18 @@ class CatalogAndCartRulesIntegrationTest {
     }
 
     @Test
+    void guestSeesOnlyActiveCategories() throws Exception {
+        mvc.perform(get("/api/v1/categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.slug == 'rules-test')].name").value("Rules"));
+
+        jdbc.update("UPDATE category SET status = 'INACTIVE' WHERE id = ?", category);
+        mvc.perform(get("/api/v1/categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.slug == 'rules-test')]").isEmpty());
+    }
+
+    @Test
     void invalidQuantitiesNeverChangeTheCart() throws Exception {
         long food = product("AC04-FOOD", "CAT", "ADULT", 28000, 200, "ACTIVE");
         var tab = tab();
