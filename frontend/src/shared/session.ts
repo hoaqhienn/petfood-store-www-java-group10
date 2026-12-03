@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, forgetCsrf } from "./http";
 
-export interface User {
+interface User {
   id: string;
   email: string;
   displayName: string;

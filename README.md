@@ -92,7 +92,7 @@ backend/
 frontend/
   src/app/               # App, routing, CSS chung
   src/components/        # Header, Footer, Sidebar, Hero, thẻ sản phẩm
-  src/features/          # catalog/, cart/ (giỏ demo và giỏ theo Session)
+  src/features/          # catalog/, cart/ (giỏ theo Session), orders/, admin/…
   src/shared/            # API client dùng đường dẫn tương đối
   tests/                 # Test API client giỏ hàng (node --test)
 docs/                    # Chạy local, kiến trúc, phạm vi, roadmap

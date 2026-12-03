@@ -15,9 +15,6 @@
   box-shadow: 0 18px 35px #345cbd25;
   transform: translateY(-5px);
 }
-.product-card:hover .food-pack {
-  transform: rotate(0) translateY(-3px);
-}
 .product-card__image {
   position: relative;
   height: 218px;

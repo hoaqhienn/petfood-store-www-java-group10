@@ -101,7 +101,7 @@ Compose chuyển các biến này cho backend; backend chạy ngoài Docker nh�
 | `vector` extension không tồn tại | Phải dùng image `pgvector/pgvector`, không dùng image PostgreSQL thuần |
 | Backend không healthy | Xem `docker compose logs backend postgres redis`; cần DB và Redis sẵn sàng |
 | Không thấy email | Hiện chưa có luồng gửi email; khi thêm luồng, kiểm tra SMTP host/port |
-| Frontend hiện “API chưa sẵn sàng” | Kiểm tra backend và `/api/v1/info`; frontend vẫn hiển thị trang giới thiệu khi API lỗi |
+| Frontend báo lỗi tải sản phẩm | Kiểm tra backend và `/api/v1/info`; trang hiện lỗi kèm nút thử lại khi API không phản hồi |
 | Java không đúng phiên bản | Chọn JDK 17 trong `JAVA_HOME` và Gradle JVM của IDE |
 
 ## 7. Dữ liệu và migration

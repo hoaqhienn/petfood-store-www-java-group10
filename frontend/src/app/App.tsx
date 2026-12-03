@@ -1,12 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { Sidebar } from "../components/Sidebar";
 import { Hero } from "../components/Hero";
 import { ProductListing } from "../features/catalog/ProductListing";
 import { ProductDetail } from "../features/catalog/ProductDetail";
-import { CartDrawer } from "../features/cart/CartDrawer";
-import { useCart } from "../features/cart/useCart";
 import { useSessionCart, CartBusyContext } from "../features/cart/useSessionCart";
 import { CartPage } from "../features/cart/CartPage";
 import { LoginPage, RegisterPage } from "../features/account/AuthPages";
@@ -17,7 +15,7 @@ import { AssistantPage } from "../features/assistant/AssistantPage";
 import { AdminApp } from "../features/admin/AdminApp";
 import { ConsentBanner, Recommendations } from "../features/tracking/TrackingWidgets";
 import { Icon } from "../shared/Icon";
-import { isDemo, shopLink } from "../shared/types";
+import { shopLink } from "../shared/types";
 
 const TITLES: [RegExp, string][] = [
   [/^\/products\/[^/]+$/, "Chi tiết sản phẩm"],
@@ -33,10 +31,7 @@ const TITLES: [RegExp, string][] = [
 ];
 
 export function App() {
-  const [cartOpen, setCartOpen] = useState(false);
-  const demoCart = useCart();
-  const sessionCart = useSessionCart(!isDemo);
-  const cart = isDemo ? demoCart : sessionCart;
+  const cart = useSessionCart();
   const path = window.location.pathname.replace(/\/$/, "") || "/";
   const detail = /^\/products\/([^/]+)$/.exec(path);
   const order = /^\/orders\/([^/]+)$/.exec(path);
@@ -64,7 +59,7 @@ export function App() {
     if (order) return <OrderDetailPage id={decodeURIComponent(order[1])} />;
     if (path === "/pets") return <PetsPage />;
     if (path === "/assistant") return <AssistantPage />;
-    if (path === "/cart" && !isDemo) return <CartPage state={sessionCart} />;
+    if (path === "/cart") return <CartPage state={cart} />;
     if (detail) return <ProductDetail id={decodeURIComponent(detail[1])} onAdd={cart.add} />;
     if (home || path === "/products") {
       return (
@@ -72,7 +67,7 @@ export function App() {
           <Sidebar />
           <div className="store-content">
             {home && <Hero />}
-            {home && !isDemo && <Recommendations />}
+            {home && <Recommendations />}
             <ProductListing home={home} onAdd={cart.add} />
           </div>
         </div>
@@ -89,39 +84,26 @@ export function App() {
   }
 
   return (
-    <CartBusyContext.Provider value={!isDemo && (sessionCart.busy || !sessionCart.ready)}>
+    <CartBusyContext.Provider value={cart.busy || !cart.ready}>
       <a className="skip-link" href="#main">
         Đến nội dung chính
       </a>
-      <Header count={cart.count} onCart={() => setCartOpen(true)} />
+      <Header count={cart.count} />
       <main className="container" id="main">
         <div className="breadcrumb">
           <a href={shopLink("/")}>Trang chủ</a>
           <span>/</span>
           <span>{title}</span>
         </div>
-        {!isDemo && sessionCart.error && store && path !== "/cart" && (
+        {cart.error && store && path !== "/cart" && (
           <div className="notice" role="alert">
-            {sessionCart.error} <a href={shopLink("/cart")}>Kiểm tra giỏ hàng</a>
-          </div>
-        )}
-        {store && (
-          <div className="preview-notice">
-            <span>
-              <i />
-              {isDemo
-                ? "Bản xem thử · Sản phẩm, giá và giỏ hàng là dữ liệu mẫu."
-                : "Danh mục đang lấy dữ liệu từ API Spring Boot."}
-            </span>
-            <a href={isDemo ? "/products" : "/?source=demo"}>
-              {isDemo ? "Xem dữ liệu API" : "Về bản xem thử"} <Icon name="arrow" size={12} />
-            </a>
+            {cart.error} <a href={shopLink("/cart")}>Kiểm tra giỏ hàng</a>
           </div>
         )}
         {page()}
       </main>
       <Footer />
-      {!isDemo && !isAdmin && <ConsentBanner />}
+      {!isAdmin && <ConsentBanner />}
       {cart.message && (
         <div className="toast" role="status">
           <Icon name="check" size={20} />
@@ -130,9 +112,6 @@ export function App() {
             <Icon name="close" size={16} />
           </button>
         </div>
-      )}
-      {cartOpen && isDemo && (
-        <CartDrawer items={demoCart.items} onClose={() => setCartOpen(false)} onChange={demoCart.change} />
       )}
     </CartBusyContext.Provider>
   );

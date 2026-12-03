@@ -83,7 +83,6 @@ public class PetProfile {
     }
 
     public Long getId() { return id; }
-    public UserAccount getOwner() { return owner; }
     public String getName() { return name; }
     public String getSpecies() { return species; }
     public LocalDate getBirthDate() { return birthDate; }

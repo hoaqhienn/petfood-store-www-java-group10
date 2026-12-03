@@ -150,15 +150,6 @@
   background: #f6f4ed;
   border-radius: 10px;
 }
-.detail-image .food-pack {
-  transform: scale(1.65) rotate(-5deg);
-}
-.detail-image small {
-  position: absolute;
-  bottom: 18px;
-  font-size: 10px;
-  color: var(--muted);
-}
 .detail-image .product-photo {
   height: 350px;
 }

@@ -1,5 +1,5 @@
 import type { Product } from "../../shared/types";
-import { isDemo, shopLink } from "../../shared/types";
+import { shopLink } from "../../shared/types";
 import { useProducts } from "./useProducts";
 import { ProductCard } from "../../components/ProductCard";
 import { Icon } from "../../shared/Icon";
@@ -54,7 +54,7 @@ export function ProductListing({
   const { data, error } = useProducts(query);
   // Chỉ gửi bộ lọc chuẩn hóa và độ dài câu tìm, không gửi nội dung câu tìm (BR25).
   useEffect(() => {
-    if (!data || isDemo || (!q && !species)) return;
+    if (!data || (!q && !species)) return;
     track({
       name: "search",
       metadata: { ...(species ? { species } : {}), resultCount: data.totalElements, queryLength: q.length },

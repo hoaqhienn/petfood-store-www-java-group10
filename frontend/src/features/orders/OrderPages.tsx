@@ -204,7 +204,7 @@ export function OrderDetailPage({ id }: { id: string }) {
   );
 }
 
-export function OrderLines({ order }: { order: OrderDetail }) {
+function OrderLines({ order }: { order: OrderDetail }) {
   return (
     <>
       <div className="table-wrap">

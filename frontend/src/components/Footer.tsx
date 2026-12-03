@@ -1,5 +1,5 @@
 import { Icon } from "../shared/Icon";
-import { isDemo, shopLink } from "../shared/types";
+import { shopLink } from "../shared/types";
 import { openConsentSettings } from "../features/tracking/TrackingWidgets";
 import "./Footer.css";
 
@@ -27,12 +27,10 @@ export function Footer() {
             Thức ăn cho mèo
           </a>
           <a href={shopLink("/products")}>Tất cả sản phẩm</a>
-          {!isDemo && <a href="/assistant">Trợ lý chọn món</a>}
-          {!isDemo && (
-            <button className="footer-link" onClick={openConsentSettings}>
-              Quyền riêng tư & theo dõi
-            </button>
-          )}
+          <a href="/assistant">Trợ lý chọn món</a>
+          <button className="footer-link" onClick={openConsentSettings}>
+            Quyền riêng tư & theo dõi
+          </button>
         </div>
         <div>
           <h3>Về PetFood</h3>

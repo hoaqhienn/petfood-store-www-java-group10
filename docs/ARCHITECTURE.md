@@ -44,7 +44,7 @@ Spring Security hiện chỉ public GET `/api/v1/info` và `/actuator/health`; m
 
 ## Entity JPA và quan hệ
 
-Schema vẫn do Flyway quản lý; Hibernate chỉ kiểm tra khớp (`ddl-auto: validate`), không tự tạo bảng. Các entity ánh xạ mọi bảng nghiệp vụ:
+Schema vẫn do Flyway quản lý; Hibernate chỉ kiểm tra khớp (`ddl-auto: validate`), không tự tạo bảng. Chỉ bảng nào được đọc/ghi qua JPA mới có entity:
 
 | Entity (bảng) | Quan hệ | Ghi chú |
 |---|---|---|
@@ -52,14 +52,11 @@ Schema vẫn do Flyway quản lý; Hibernate chỉ kiểm tra khớp (`ddl-auto:
 | `Category` (category) | — | slug unique, `@Version` |
 | `Product` (product) | `@ManyToOne(LAZY)` → Category | `@Version`, `contentVersion` tăng khi đổi nội dung |
 | `PetProfile` (pet_profile) | `@ManyToOne(LAZY)` → UserAccount (owner) | FK `ON DELETE CASCADE` |
-| `CustomerOrder` (customer_order) | `@ManyToOne` → UserAccount; `@OneToMany(mappedBy)` items, history | aggregate gốc của đơn hàng |
-| `OrderItem` (order_item) | khóa ghép `@EmbeddedId(orderId, productId)` + `@MapsId` → Order, Product | snapshot tên/SKU/giá |
-| `OrderHistory` (order_history) | `@ManyToOne` → Order, actor (UserAccount) | actor `ON DELETE SET NULL` |
-| `CheckoutRequest` (checkout_request) | khóa `(customerId, idempotencyKey)`, `@OneToOne` → Order | chống đặt trùng |
-| `InventoryMovement` (inventory_movement) | `@ManyToOne` → Product, Order, actor | product/actor `SET NULL` để giữ lịch sử |
-| `NotificationOutbox` (notification_outbox) | không quan hệ | `aggregateId` là số, bản ghi còn sau khi xóa tài khoản |
+| `InventoryMovement` (inventory_movement) | `@ManyToOne` → Product, actor (UserAccount) | ghi khi admin chỉnh tồn; FK `SET NULL` giữ lịch sử |
+| `CustomerOrder` (customer_order) | `@ManyToOne` → UserAccount | `@Immutable`, chỉ để JPQL đếm đơn của khách |
+| `OrderItem` (order_item) | khóa ghép `@EmbeddedId(orderId, productId)` + `@MapsId` → Product | `@Immutable`, chỉ để JPQL kiểm tra sản phẩm đã được đặt |
 
-Nguyên tắc: giữa các aggregate khác nhau chỉ dùng `@ManyToOne` một chiều, mặc định `LAZY`, để không tải dây chuyền; quan hệ hai chiều `@OneToMany` chỉ trong aggregate Order (items, history). Không dùng `cascade` JPA thay cho FK — hành vi xóa do FK trong migration quyết định, `@OnDelete` chỉ để ghi lại. Danh sách sản phẩm admin dùng `@EntityGraph(category)` và đếm theo nhóm (`GROUP BY`) để tránh N+1.
+Nguyên tắc: dùng `@ManyToOne` một chiều, mặc định `LAZY`, để không tải dây chuyền; không thêm `@OneToMany` khi không có mã nào đọc tập con. Không dùng `cascade` JPA thay cho FK — hành vi xóa do FK trong migration quyết định, `@OnDelete` chỉ để ghi lại. Danh sách sản phẩm admin dùng `@EntityGraph(category)` và đếm theo nhóm (`GROUP BY`) để tránh N+1.
 
 **JPA hay JdbcTemplate:**
 

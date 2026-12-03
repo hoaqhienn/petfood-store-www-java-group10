@@ -1,4 +1,4 @@
-export interface QuoteLine {
+interface QuoteLine {
   productId: string;
   sku: string;
   name: string;
@@ -33,7 +33,7 @@ export interface OrderSummary {
   version: number;
 }
 
-export interface OrderLine {
+interface OrderLine {
   productId: string;
   sku: string;
   name: string;
