@@ -20,14 +20,14 @@ class AdminBootstrapIntegrationTest {
     @Test
     @Transactional
     void bootstrapCreatesOneAdminAndNeverResetsIt() {
-        var first = new AdminBootstrap(jdbc, passwords, " Boot-Admin@Example.test ", "first-password", "Boot Admin");
+        var first = new AdminBootstrap(new AccountRepository(jdbc), passwords, " Boot-Admin@Example.test ", "first-password", "Boot Admin");
         assertThat(first.bootstrap()).isEqualTo(AdminBootstrap.Outcome.CREATED);
         String hash = jdbc.queryForObject(
                 "SELECT password_hash FROM user_account WHERE email_normalized = 'boot-admin@example.test'", String.class);
         assertThat(hash).isNotEqualTo("first-password");
         assertThat(passwords.matches("first-password", hash)).isTrue();
 
-        var restart = new AdminBootstrap(jdbc, passwords, "boot-admin@example.test", "second-password", "Other");
+        var restart = new AdminBootstrap(new AccountRepository(jdbc), passwords, "boot-admin@example.test", "second-password", "Other");
         assertThat(restart.bootstrap()).isEqualTo(AdminBootstrap.Outcome.EXISTS);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM user_account WHERE email_normalized = 'boot-admin@example.test'
@@ -42,7 +42,7 @@ class AdminBootstrapIntegrationTest {
                 INSERT INTO user_account (email_normalized, display_name, password_hash, role, status)
                 VALUES ('taken@example.test', 'Customer', 'unused', 'CUSTOMER', 'ACTIVE')
                 """);
-        var bootstrap = new AdminBootstrap(jdbc, passwords, "taken@example.test", "admin-password", "Admin");
+        var bootstrap = new AdminBootstrap(new AccountRepository(jdbc), passwords, "taken@example.test", "admin-password", "Admin");
         assertThat(bootstrap.bootstrap()).isEqualTo(AdminBootstrap.Outcome.EXISTS);
         assertThat(jdbc.queryForObject("SELECT role FROM user_account WHERE email_normalized = 'taken@example.test'",
                 String.class)).isEqualTo("CUSTOMER");
@@ -50,9 +50,9 @@ class AdminBootstrapIntegrationTest {
 
     @Test
     void bootstrapIsSkippedWithoutEmailAndRejectsWeakPassword() {
-        assertThat(new AdminBootstrap(jdbc, passwords, "", "", "Admin").bootstrap())
+        assertThat(new AdminBootstrap(new AccountRepository(jdbc), passwords, "", "", "Admin").bootstrap())
                 .isEqualTo(AdminBootstrap.Outcome.SKIPPED);
-        assertThatThrownBy(() -> new AdminBootstrap(jdbc, passwords, "weak@example.test", "short", "Admin").bootstrap())
+        assertThatThrownBy(() -> new AdminBootstrap(new AccountRepository(jdbc), passwords, "weak@example.test", "short", "Admin").bootstrap())
                 .isInstanceOf(IllegalStateException.class);
     }
 }

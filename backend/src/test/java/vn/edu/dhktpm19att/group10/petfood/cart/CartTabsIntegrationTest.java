@@ -38,7 +38,7 @@ class CartTabsIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
-    @Autowired SessionCartStore carts;
+    @Autowired CartRepository carts;
 
     long product;
 
@@ -103,11 +103,11 @@ class CartTabsIntegrationTest {
         session.setMaxInactiveInterval(1800);
         session.setAttribute("petfood.cartKey", "tabs-test-" + java.util.UUID.randomUUID());
         var bought = carts.read(session);
-        var purchased = new SessionCartStore.Cart(bought.cart().cartToken(), 1, Map.of(Long.toString(product), 2));
+        var purchased = new CartRepository.Cart(bought.cart().cartToken(), 1, Map.of(Long.toString(product), 2));
         assertThat(carts.replace(session, bought, purchased)).isTrue();
         // Another tab edits the cart after the order for revision 1 was placed, before cleanup runs.
         var edited = carts.read(session);
-        var newer = new SessionCartStore.Cart(purchased.cartToken(), 2, Map.of(Long.toString(product), 3));
+        var newer = new CartRepository.Cart(purchased.cartToken(), 2, Map.of(Long.toString(product), 3));
         assertThat(carts.replace(session, edited, newer)).isTrue();
 
         carts.clearIfCurrent(session, purchased.cartToken(), 1);

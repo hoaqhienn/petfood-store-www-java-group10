@@ -65,7 +65,7 @@ class AdminNotificationIntegrationTest {
                 """, mail, customer, "PF-" + order);
         // A worker wired to a fake SMTP server. The test transaction hides these rows from the scheduled worker.
         smtp = mock(JavaMailSender.class);
-        worker = new RegistrationMailWorker(jdbc, transactions, smtp, "noreply@petfood.test");
+        worker = new RegistrationMailWorker(new NotificationRepository(jdbc), transactions, smtp, "noreply@petfood.test");
     }
 
     @Test
@@ -122,8 +122,8 @@ class AdminNotificationIntegrationTest {
 
     @Test
     void maskKeepsOnlyFirstLetterAndDomain() {
-        assertThat(AdminNotificationController.mask("abc@example.test")).isEqualTo("a***@example.test");
-        assertThat(AdminNotificationController.mask(null)).isNull();
+        assertThat(NotificationService.mask("abc@example.test")).isEqualTo("a***@example.test");
+        assertThat(NotificationService.mask(null)).isNull();
     }
 
     private RequestPostProcessor admin() {

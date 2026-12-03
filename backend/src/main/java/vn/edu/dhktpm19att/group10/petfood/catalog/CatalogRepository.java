@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
-public class CatalogQueries {
+public class CatalogRepository {
     private static final String VISIBLE = """
             FROM product p JOIN category c ON c.id = p.category_id
             WHERE p.status = 'ACTIVE' AND c.status = 'ACTIVE'
@@ -31,7 +31,7 @@ public class CatalogQueries {
 
     private final NamedParameterJdbcTemplate jdbc;
 
-    CatalogQueries(NamedParameterJdbcTemplate jdbc) {
+    CatalogRepository(NamedParameterJdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 

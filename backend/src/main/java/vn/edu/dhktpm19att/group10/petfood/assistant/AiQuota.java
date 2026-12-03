@@ -6,10 +6,10 @@ import java.time.Instant;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Repository;
 
-/** Per-Session limit on AI-backed requests, so one visitor cannot spend the whole API budget. */
-@Component
+/** Per-Session limit on AI-backed requests, kept as a Redis counter so one visitor cannot spend the API budget. */
+@Repository
 class AiQuota {
     private final StringRedisTemplate redis;
     private final int perMinute;
