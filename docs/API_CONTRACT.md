@@ -1,5 +1,7 @@
 # Hợp đồng API dự thảo — 03/11/2026
 
+> Tài liệu OpenAPI 3 sinh tự động từ controller: Swagger UI tại `http://localhost:8080/swagger-ui.html`, JSON tại `/v3/api-docs` (tắt bằng `API_DOCS_ENABLED=false`). File này giữ các quy ước và quy tắc nghiệp vụ mà OpenAPI không diễn tả được.
+
 Đã triển khai GET `/api/v1/info`, `/actuator/health`, các route catalog, CSRF và giỏ Session. Các route nghiệp vụ khác là hợp đồng dự thảo. Gốc nghiệp vụ `/api/v1`. Frontend gọi qua same-origin proxy và gửi cookie Session cùng CSRF cho mutation.
 
 ## Quy ước

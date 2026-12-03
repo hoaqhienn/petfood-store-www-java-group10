@@ -3,6 +3,7 @@ package vn.edu.dhktpm19att.group10.petfood.catalog;
 import java.net.URI;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,7 @@ import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Admin catalog endpoints (F07). Rules live in {@link AdminCatalogService}. */
+@Tag(name = "Quản trị: catalog")
 @RestController
 @RequestMapping("/api/v1/admin")
 class AdminCatalogController {

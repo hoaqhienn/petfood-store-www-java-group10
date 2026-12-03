@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -24,6 +25,7 @@ import vn.edu.dhktpm19att.group10.petfood.account.AccountDtos.AccountResponse;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 
 /** Sign-up, sign-in and the current user. Owns the HTTP Session; rules live in {@link AccountService}. */
+@Tag(name = "Tài khoản")
 @RestController
 @RequestMapping("/api/v1")
 class AccountController {

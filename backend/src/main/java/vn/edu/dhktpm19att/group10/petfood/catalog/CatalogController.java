@@ -3,6 +3,7 @@ package vn.edu.dhktpm19att.group10.petfood.catalog;
 import java.math.BigDecimal;
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +14,7 @@ import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 import vn.edu.dhktpm19att.group10.petfood.common.PageResponse;
 
 /** Public catalog for guests and customers. */
+@Tag(name = "Catalog")
 @RestController
 @RequestMapping("/api/v1")
 class CatalogController {

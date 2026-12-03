@@ -2,6 +2,7 @@ package vn.edu.dhktpm19att.group10.petfood.checkout;
 
 import java.net.URI;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import vn.edu.dhktpm19att.group10.petfood.checkout.CheckoutDtos.OrderRequest;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 import vn.edu.dhktpm19att.group10.petfood.config.RedisSessionFailureFilter;
 
+@Tag(name = "Đơn hàng")
 @RestController
 @RequestMapping("/api/v1/orders")
 class OrderController {

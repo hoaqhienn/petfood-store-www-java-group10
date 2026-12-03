@@ -1,5 +1,6 @@
 package vn.edu.dhktpm19att.group10.petfood.checkout;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import vn.edu.dhktpm19att.group10.petfood.checkout.CheckoutDtos.CancelRequest;
 import vn.edu.dhktpm19att.group10.petfood.checkout.CheckoutDtos.Cancellation;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 
+@Tag(name = "Đơn hàng")
 @RestController
 @RequestMapping("/api/v1/orders")
 class OrderCancellationController {

@@ -1,6 +1,7 @@
 package vn.edu.dhktpm19att.group10.petfood.assistant;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 
 /** Semantic search and the shopping assistant (F12–F13). Rules live in {@link AssistantService}. */
+@Tag(name = "Tìm kiếm và trợ lý AI")
 @RestController
 @RequestMapping("/api/v1")
 class AssistantController {

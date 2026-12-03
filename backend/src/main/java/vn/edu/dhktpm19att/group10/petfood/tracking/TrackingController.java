@@ -3,6 +3,7 @@ package vn.edu.dhktpm19att.group10.petfood.tracking;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 
 /** Consent, behaviour events and recommendations (F14–F15). */
+@Tag(name = "Tracking và gợi ý")
 @RestController
 @RequestMapping("/api/v1")
 class TrackingController {

@@ -3,6 +3,7 @@ package vn.edu.dhktpm19att.group10.petfood.cart;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import vn.edu.dhktpm19att.group10.petfood.cart.CartService.CartView;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 
 /** The Session cart, for guests and signed-in users, plus the CSRF token the SPA needs before any write. */
+@Tag(name = "Giỏ hàng")
 @RestController
 @RequestMapping("/api/v1")
 class CartController {

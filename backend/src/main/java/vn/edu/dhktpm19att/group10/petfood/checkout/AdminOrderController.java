@@ -2,6 +2,7 @@ package vn.edu.dhktpm19att.group10.petfood.checkout;
 
 import java.time.LocalDate;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -13,6 +14,7 @@ import vn.edu.dhktpm19att.group10.petfood.checkout.CheckoutDtos.OrderDetail;
 import vn.edu.dhktpm19att.group10.petfood.common.ApiError;
 
 /** Admin order search and detail. */
+@Tag(name = "Quản trị: đơn hàng")
 @RestController
 @RequestMapping("/api/v1/admin/orders")
 class AdminOrderController {

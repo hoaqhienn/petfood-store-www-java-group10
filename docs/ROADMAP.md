@@ -52,7 +52,7 @@ Nếu thiếu thời gian, ưu tiên 1–4 (P0 theo đề bài) trước phần 
 
 ## Gợi ý nâng cấp có ích
 
-- OpenAPI/Swagger khi API nghiệp vụ bắt đầu ổn định.
+- ~~OpenAPI/Swagger khi API nghiệp vụ bắt đầu ổn định.~~ Đã có: springdoc sinh `/v3/api-docs` và Swagger UI `/swagger-ui.html`.
 - Testcontainers khi nhóm có Docker ổn định, giúp test DB độc lập.
 - Transactional outbox cho email/embedding để không mất công việc sau khi transaction commit.
 - Rate limit và ngân sách API cho AI; cache truy vấn khi đã xác định invalidation.
