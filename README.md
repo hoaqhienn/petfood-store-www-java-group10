@@ -194,12 +194,23 @@ frontend/
   src/features/          # catalog, cart, account, orders, pets, assistant, tracking, admin
   src/shared/            # API client dùng đường dẫn tương đối
   tests/                 # Test API client giỏ hàng (node --test)
+database/schema.sql      # Script tạo CSDL gộp, sinh từ migration V1–V10
 docs/                    # Thiết kế, chạy local, kiểm thử, Postman collection
 scripts/                 # Kiểm thử biên HTTP, smoke test COD + email
 .github/                 # CI, mẫu PR và issue
 compose.yaml
 .env.example
 ```
+
+**Script tạo CSDL.** Khi chạy ứng dụng, backend tự tạo bảng bằng Flyway nên không cần chạy script tay. File [database/schema.sql](database/schema.sql) gộp toàn bộ cấu trúc (14 bảng, extension `vector`) để đọc hoặc tạo CSDL riêng:
+
+```powershell
+docker compose up -d --wait postgres
+docker compose exec postgres createdb -U petfood petfood_manual
+Get-Content database/schema.sql -Raw | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U petfood -d petfood_manual
+```
+
+Không nạp file này vào database `petfood` mà backend dùng, vì Flyway sẽ từ chối schema đã có bảng nhưng chưa có lịch sử migration. Khi thêm migration mới, sinh lại file này.
 
 ## Tài liệu và thành viên
 
