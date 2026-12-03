@@ -22,11 +22,16 @@ export interface ProductPage {
   totalElements: number;
 }
 
+export const isDemo =
+  new URLSearchParams(window.location.search).get("source") === "demo";
 export function shopLink(
   path = "/products",
   params: Record<string, string> = {},
 ) {
-  const query = new URLSearchParams(params).toString();
+  // Link gọn khi dùng API; chế độ demo vẫn giữ source=demo qua các trang.
+  const query = new URLSearchParams(
+    isDemo ? { source: "demo", ...params } : params,
+  ).toString();
   return query ? `${path}?${query}` : path;
 }
 export function formatPrice(price: string | number) {

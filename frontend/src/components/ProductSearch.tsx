@@ -1,9 +1,12 @@
 import { Icon } from "../shared/Icon";
+import { isDemo } from "../shared/types";
 
 export function ProductSearch() {
   const query = new URLSearchParams(window.location.search).get("q") ?? "";
   return (
     <form className="header-search" action="/products" role="search">
+      {/* Giữ chế độ demo khi chuyển sang trang kết quả. */}
+      {isDemo && <input type="hidden" name="source" value="demo" />}
       <Icon name="search" size={19} />
       <input
         aria-label="Tìm kiếm sản phẩm"

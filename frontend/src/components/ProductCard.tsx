@@ -21,7 +21,7 @@ export function ProductCard({
         href={shopLink("/products/" + product.id)}
       >
         <span className="product-card__badge">
-          {product.species === "DOG" ? "CHO CHÓ" : "CHO MÈO"}
+          {product.species === "DOG" ? "CHO CHÓ" : product.species === "CAT" ? "CHO MÈO" : "CHÓ & MÈO"}
         </span>
         <ProductImage product={product} />
       </a>

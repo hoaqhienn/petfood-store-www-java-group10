@@ -1,17 +1,33 @@
+import { useState } from "react";
 import { Icon } from "../shared/Icon";
+import { logout, useMe } from "../shared/session";
 import { PetFoodMenus } from "./PetFoodMenus";
 import { ProductSearch } from "./ProductSearch";
-import { shopLink } from "../shared/types";
+import { isDemo, shopLink } from "../shared/types";
 import "./Header.css";
 
-export function Header({ count }: { count: number }) {
+export function Header({
+  count,
+  onCart,
+}: {
+  count: number;
+  onCart: () => void;
+}) {
+  const me = useMe();
+  const user = isDemo ? null : me;
+  const [menu, setMenu] = useState(false);
   return (
     <>
       <div className="topbar">
         <div className="container">
           <span>Mỗi bữa ngon, thêm một niềm vui.</span>
           <span>
-            Thức ăn cho chó & mèo <i /> <a href="/admin">Quản trị</a>
+            Thức ăn cho chó & mèo
+            {user?.role === "ADMIN" && (
+              <>
+                <i /> <a href="/admin">Quản trị</a>
+              </>
+            )}
           </span>
         </div>
       </div>
@@ -31,7 +47,67 @@ export function Header({ count }: { count: number }) {
             </span>
           </a>
           <ProductSearch />
-          <a className="header-cart" href={shopLink("/cart")}>
+          {!isDemo && (
+            <div className="header-account">
+              {user === undefined ? null : user ? (
+                <>
+                  <button
+                    className="account-toggle"
+                    aria-expanded={menu}
+                    aria-haspopup="menu"
+                    onClick={() => setMenu(!menu)}
+                  >
+                    <span className="account-avatar">{user.displayName.slice(0, 1).toUpperCase()}</span>
+                    <span>
+                      {user.displayName}
+                      <small>{user.role === "ADMIN" ? "Quản trị viên" : "Tài khoản của tôi"}</small>
+                    </span>
+                  </button>
+                  {menu && (
+                    <div className="account-menu" role="menu">
+                      <a role="menuitem" href="/orders">
+                        Đơn hàng của tôi
+                      </a>
+                      <a role="menuitem" href="/pets">
+                        Thú cưng của tôi
+                      </a>
+                      {user.role === "ADMIN" && (
+                        <a role="menuitem" href="/admin">
+                          Trang quản trị
+                        </a>
+                      )}
+                      <button
+                        role="menuitem"
+                        onClick={() => {
+                          void logout().finally(() => window.location.assign("/"));
+                        }}
+                      >
+                        Đăng xuất
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <a className="account-login" href={"/login?next=" + encodeURIComponent(window.location.pathname + window.location.search)}>
+                  <span className="account-avatar">?</span>
+                  <span>
+                    Đăng nhập
+                    <small>hoặc đăng ký</small>
+                  </span>
+                </a>
+              )}
+            </div>
+          )}
+          <a
+            className="header-cart"
+            href={shopLink("/cart")}
+            onClick={(event) => {
+              if (isDemo) {
+                event.preventDefault();
+                onCart();
+              }
+            }}
+          >
             <span className="cart-icon">
               <Icon name="bag" size={25} />
               <b>{count}</b>
@@ -56,6 +132,11 @@ export function Header({ count }: { count: number }) {
           </a>
           <PetFoodMenus />
           <a href={shopLink("/products")}>Tất cả sản phẩm</a>
+          {!isDemo && (
+            <a href="/assistant" aria-current={window.location.pathname === "/assistant" ? "page" : undefined}>
+              Trợ lý chọn món
+            </a>
+          )}
           <span className="nav-note">
             <Icon name="heart" size={15} /> Chọn món bằng cả yêu thương
           </span>

@@ -1,0 +1,27 @@
+.pet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.pet-grid > .panel + .panel {
+  margin-top: 0;
+}
+.pet-card h2 {
+  margin: 10px 0 4px;
+  font-size: 18px;
+}
+.pet-card p {
+  margin: 4px 0;
+}
+.pet-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  background: #eef4fd;
+}
+.pet-form {
+  margin-bottom: 18px;
+}

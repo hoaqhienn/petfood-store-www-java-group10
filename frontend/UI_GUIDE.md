@@ -29,7 +29,7 @@ Thẻ sản phẩm được render bằng `map` từ dữ liệu, không sao ch�
 - Mặc định dùng API: danh mục và chi tiết từ `/api/v1/products`; giỏ tại `/cart` gọi API Session theo `docs/CART_FRONTEND_HANDOFF.md`. Proxy Vite giữ nguyên sang Spring Boot cổng 8080. Không tự thay bằng dữ liệu mẫu khi API lỗi.
 - Chỉ khi mở `?source=demo` mới dùng 8 sản phẩm minh họa và giỏ localStorage. Không trộn giỏ mẫu với giỏ Session.
 - Giỏ API khởi tạo GET cart rồi GET CSRF tuần tự; POST/PATCH gửi expectedRevision, DELETE xong đọc lại giỏ; tổng tiền lấy từ subtotal server. Lỗi 409/403 hoặc mất phản hồi yêu cầu đọc lại và người dùng chủ động thao tác tiếp, không tự gửi lại POST.
-- Đặt hàng, đăng nhập, thanh toán và quản trị chưa triển khai trong lần sửa UI này.
+- Tài khoản, đặt hàng COD, đơn hàng, thú cưng, trợ lý AI, tracking và quản trị chỉ chạy ở chế độ API (cần Spring Boot); chế độ `source=demo` giữ nguyên như trước.
 - Banner chuyển bằng nút, không tự chạy. Hiệu ứng xuất hiện, hover và drawer tôn trọng `prefers-reduced-motion`.
 
 ## Demo khi thuyết trình
@@ -40,6 +40,24 @@ Thẻ sản phẩm được render bằng `map` từ dữ liệu, không sao ch�
 4. Khi backend đã chạy: thêm món còn hàng, mở `/cart`, sửa số lượng, xóa, tải lại để kiểm tra giỏ Session. Mở hai tab để thử revision cũ. Với `source=demo`, nói rõ giỏ localStorage chỉ minh họa UI.
 5. Thu nhỏ cửa sổ: menu cuộn ngang, lưới sản phẩm hai cột.
 6. Chuyển sang API: giải thích frontend gọi backend; nếu Spring Boot chưa chạy sẽ hiện trạng thái lỗi có nút thử lại.
+
+## Các trang đầy đủ
+
+| Đường dẫn | Nội dung | Mã nguồn |
+|---|---|---|
+| `/login`, `/register` | Đăng nhập, đăng ký; quay lại trang trước bằng `?next=` | `features/account/AuthPages.tsx` |
+| `/checkout` | Báo giá từ giỏ, nhập người nhận, đặt đơn COD; mỗi báo giá có một `Idempotency-Key` nên bấm gửi lại khi mất mạng không tạo đơn trùng | `features/orders/CheckoutPage.tsx` |
+| `/orders`, `/orders/{id}` | Lịch sử đơn, chi tiết, các bước trạng thái, hủy đơn đang chờ | `features/orders/OrderPages.tsx` |
+| `/pets` | Thêm, sửa, xóa hồ sơ thú cưng | `features/pets/PetsPage.tsx` |
+| `/assistant` | Trợ lý chọn món: chọn thú cưng, loài, ngân sách; chỉ gợi ý sản phẩm thật, tự dùng tìm từ khóa khi AI tắt | `features/assistant/AssistantPage.tsx` |
+| Banner, trang chủ | Hỏi đồng ý tracking (đổi ý ở chân trang), gợi ý sản phẩm, gửi sự kiện xem/tìm/thêm giỏ | `features/tracking/TrackingWidgets.tsx`, `shared/tracking.ts` |
+| `/admin…` | Tổng quan (doanh thu, phễu, CTR), đơn hàng (lọc, đổi trạng thái, sửa số lượng), sản phẩm và tồn kho, danh mục, người dùng, email lỗi | `features/admin/` |
+
+Phần dùng chung nằm ở `shared/`: `http.ts` (gọi API, CSRF, lỗi tiếng Việt), `session.ts` (người dùng hiện tại, đăng nhập/đăng xuất), `labels.ts` (nhãn trạng thái, ngày giờ Việt Nam), `ui.tsx` + `ui.css` (form, bảng, nhãn, phân trang).
+
+**Một Session cho cả trang:** khi trình duyệt chưa có cookie, nhiều request song song sẽ tạo nhiều Session và token CSRF không khớp. Mọi request vì vậy chờ `sessionReady()` (một lần `GET /auth/csrf`) trước khi gửi; giỏ hàng cũng chờ bước này.
+
+Chạy dev với backend Docker: Vite proxy tới `127.0.0.1:8080` (không dùng `localhost` vì Node mới phân giải ra IPv6 trong khi Docker chỉ mở cổng IPv4).
 
 ## Câu hỏi giáo viên có thể hỏi
 

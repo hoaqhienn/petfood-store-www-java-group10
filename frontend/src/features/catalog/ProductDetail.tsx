@@ -1,9 +1,17 @@
 import { useContext, useEffect, useState } from "react";
 import { CartBusyContext } from "../cart/useSessionCart";
+import { demoProducts } from "../../data/demoProducts";
 import { ProductImage } from "../../components/ProductImage";
-import { formatPrice, shopLink, type Product } from "../../shared/types";
+import {
+  formatPrice,
+  isDemo,
+  shopLink,
+  type Product,
+} from "../../shared/types";
 import { Icon } from "../../shared/Icon";
 import { getProduct } from "./catalogApi";
+import { track } from "../../shared/tracking";
+import { label, LIFE_STAGES, SPECIES } from "../../shared/labels";
 import "./Catalog.css";
 
 export function ProductDetail({
@@ -19,12 +27,20 @@ export function ProductDetail({
   useEffect(() => {
     setError("");
     setProduct(null);
+    if (isDemo) {
+      const found = demoProducts.find((item) => item.id === id);
+      if (found) setProduct(found);
+      else setError("Không tìm thấy sản phẩm mẫu này.");
+      return;
+    }
     const controller = new AbortController();
     let active = true;
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     getProduct(id, controller.signal)
       .then((result) => {
-        if (active) setProduct(result);
+        if (!active) return;
+        setProduct(result);
+        track({ name: "product_view", productId: result.id });
       })
       .catch((e) => {
         if (!active) return;
@@ -56,6 +72,7 @@ export function ProductDetail({
         <div className="detail-layout">
           <div className="detail-image">
             <ProductImage product={product} />
+            {isDemo && <small>Bao bì minh họa cho giao diện mẫu</small>}
           </div>
           <div className="detail-info">
             <span className="eyebrow">{product.brand}</span>
@@ -75,13 +92,11 @@ export function ProductDetail({
               </div>
               <div>
                 <dt>Độ tuổi</dt>
-                <dd>
-                  {["PUPPY", "KITTEN"].includes(product.lifeStage)
-                    ? "Thú cưng con"
-                    : product.lifeStage === "ADULT"
-                      ? "Trưởng thành"
-                      : product.lifeStage}
-                </dd>
+                <dd>{label(LIFE_STAGES, product.lifeStage)}</dd>
+              </div>
+              <div>
+                <dt>Dành cho</dt>
+                <dd>{label(SPECIES, product.species)}</dd>
               </div>
             </dl>
             <p className="detail-description">{product.description}</p>
@@ -91,7 +106,7 @@ export function ProductDetail({
               onClick={() => onAdd(product)}
             >
               <Icon name="bag" size={18} />
-              Thêm vào giỏ hàng
+              {isDemo ? "Thêm vào giỏ mẫu" : "Thêm vào giỏ hàng"}
             </button>
           </div>
         </div>

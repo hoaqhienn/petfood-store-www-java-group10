@@ -62,3 +62,16 @@
     gap: 8px;
   }
 }
+.footer-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font-size: inherit;
+  opacity: 0.85;
+}
+.footer-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
